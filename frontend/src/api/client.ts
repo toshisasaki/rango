@@ -10,6 +10,7 @@ import type {
   GroceryItem,
   MealReview,
   FamilyMember,
+  DailyVisitor,
 } from './types'
 
 const API_BASE = '/api'
@@ -124,6 +125,7 @@ export const api = {
   saveMealPlan: (data: {
     plan_date: string
     meal_type: string
+    target_audience?: 'all' | 'adult' | 'child' | 'baby'
     recipe_id?: number | null
     freezer_item_id?: number | null
     is_freezer_meal?: boolean
@@ -166,4 +168,15 @@ export const api = {
   updateFamilyMember: (id: number, data: Partial<FamilyMember>) =>
     request<FamilyMember>(`/family-members/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteFamilyMember: (id: number) => request<void>(`/family-members/${id}`, { method: 'DELETE' }),
+
+  // Visitors / Guests
+  getVisitors: (startDate?: string, endDate?: string) => {
+    const query = new URLSearchParams()
+    if (startDate) query.append('start_date', startDate)
+    if (endDate) query.append('end_date', endDate)
+    return request<DailyVisitor[]>(`/visitors?${query.toString()}`)
+  },
+  saveVisitor: (data: Partial<DailyVisitor>) =>
+    request<DailyVisitor>('/visitors', { method: 'POST', body: JSON.stringify(data) }),
+  deleteVisitor: (id: number) => request<void>(`/visitors/${id}`, { method: 'DELETE' }),
 }

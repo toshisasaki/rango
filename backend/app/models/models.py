@@ -131,12 +131,15 @@ class MealPlan(Base):
     id = Column(Integer, primary_key=True, index=True)
     plan_date = Column(Date, nullable=False)
     meal_type = Column(String, nullable=False)  # breakfast, lunch, dinner, snack
+    target_audience = Column(String, nullable=False, default="all")  # all, adult, child, baby
     recipe_id = Column(Integer, ForeignKey("recipes.id", ondelete="SET NULL"), nullable=True)
     freezer_item_id = Column(Integer, ForeignKey("freezer_inventory.id", ondelete="SET NULL"), nullable=True)
     is_freezer_meal = Column(Boolean, default=False)
     status = Column(String, default="planned")  # planned, reviewed
 
-    __table_args__ = (UniqueConstraint("plan_date", "meal_type", name="uix_meal_plan_slot"),)
+    __table_args__ = (
+        UniqueConstraint("plan_date", "meal_type", "target_audience", name="uix_meal_plan_slot_audience"),
+    )
 
     recipe = relationship("Recipe")
     freezer_item = relationship("FreezerInventory")
@@ -179,4 +182,15 @@ class FamilyMember(Base):
     name = Column(String, nullable=False)
     member_type = Column(String, nullable=False, default="adult")  # adult, child, baby
     daily_meals_count = Column(Integer, nullable=False, default=3)
+    notes = Column(Text, nullable=True)
+
+
+class DailyVisitor(Base):
+    __tablename__ = "daily_visitors"
+
+    id = Column(Integer, primary_key=True, index=True)
+    visit_date = Column(Date, nullable=False, unique=True)
+    adult_visitors = Column(Integer, default=0)
+    child_visitors = Column(Integer, default=0)
+    baby_visitors = Column(Integer, default=0)
     notes = Column(Text, nullable=True)

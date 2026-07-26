@@ -18,6 +18,7 @@ from app.routers import (
     staples,
     stores,
     tags,
+    visitors,
 )
 
 app = FastAPI(
@@ -45,6 +46,7 @@ app.include_router(staples.router, prefix=settings.API_V1_STR)
 app.include_router(grocery.router, prefix=settings.API_V1_STR)
 app.include_router(meal_reviews.router, prefix=settings.API_V1_STR)
 app.include_router(family_members.router, prefix=settings.API_V1_STR)
+app.include_router(visitors.router, prefix=settings.API_V1_STR)
 
 
 @app.get("/health")

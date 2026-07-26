@@ -31,6 +31,7 @@ def create_or_update_meal_plan(plan_in: MealPlanCreate, db: Session = Depends(ge
         .filter(
             MealPlan.plan_date == plan_in.plan_date,
             MealPlan.meal_type == plan_in.meal_type,
+            MealPlan.target_audience == plan_in.target_audience,
         )
         .first()
     )

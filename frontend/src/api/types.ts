@@ -66,6 +66,7 @@ export interface MealPlan {
   id: number
   plan_date: string
   meal_type: string
+  target_audience: 'all' | 'adult' | 'child' | 'baby'
   recipe_id?: number | null
   freezer_item_id?: number | null
   is_freezer_meal: boolean
@@ -100,5 +101,14 @@ export interface FamilyMember {
   name: string
   member_type: 'adult' | 'child' | 'baby'
   daily_meals_count: number
+  notes?: string | null
+}
+
+export interface DailyVisitor {
+  id: number
+  visit_date: string
+  adult_visitors: number
+  child_visitors: number
+  baby_visitors: number
   notes?: string | null
 }

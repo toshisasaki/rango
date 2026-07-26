@@ -18,7 +18,7 @@ class StoreCreate(StoreBase):
 class StoreUpdate(BaseModel):
     name: str | None = None
     icon: str | None = None
-    is_default: str | bool | None = None
+    is_default: bool | None = None
 
 
 class StoreOut(StoreBase):
@@ -172,7 +172,8 @@ class FreezerOut(BaseModel):
 # Meal Plans
 class MealPlanCreate(BaseModel):
     plan_date: date
-    meal_type: str  # breakfast, lunch, dinner, snack, etc.
+    meal_type: str  # breakfast, lunch, dinner, snack
+    target_audience: Literal["all", "adult", "child", "baby"] = "all"
     recipe_id: int | None = None
     freezer_item_id: int | None = None
     is_freezer_meal: bool = False
@@ -182,6 +183,7 @@ class MealPlanOut(BaseModel):
     id: int
     plan_date: date
     meal_type: str
+    target_audience: str
     recipe_id: int | None = None
     freezer_item_id: int | None = None
     is_freezer_meal: bool
@@ -267,6 +269,32 @@ class FamilyMemberUpdate(BaseModel):
 
 
 class FamilyMemberOut(FamilyMemberBase):
+    id: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# Daily Visitors / Guests
+class DailyVisitorBase(BaseModel):
+    visit_date: date
+    adult_visitors: int = 0
+    child_visitors: int = 0
+    baby_visitors: int = 0
+    notes: str | None = None
+
+
+class DailyVisitorCreate(DailyVisitorBase):
+    pass
+
+
+class DailyVisitorUpdate(BaseModel):
+    adult_visitors: int | None = None
+    child_visitors: int | None = None
+    baby_visitors: int | None = None
+    notes: str | None = None
+
+
+class DailyVisitorOut(DailyVisitorBase):
     id: int
 
     model_config = ConfigDict(from_attributes=True)

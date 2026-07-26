@@ -1,4 +1,7 @@
 from app.schemas.schemas import (
+    DailyVisitorCreate,
+    DailyVisitorOut,
+    DailyVisitorUpdate,
     FamilyMemberCreate,
     FamilyMemberOut,
     FamilyMemberUpdate,
@@ -64,4 +67,7 @@ __all__ = [
     "FamilyMemberCreate",
     "FamilyMemberUpdate",
     "FamilyMemberOut",
+    "DailyVisitorCreate",
+    "DailyVisitorUpdate",
+    "DailyVisitorOut",
 ]
