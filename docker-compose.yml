@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  rango:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rango
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite:////data/rango.db
+      - PROJECT_NAME=Rango Meal & Grocery Planner
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+    # Traefik / ForwardAuth integration example labels:
+    # labels:
+    #   - "traefik.enable=true"
+    #   - "traefik.http.routers.rango.rule=Host(`rango.local.home`)"
+    #   - "traefik.http.routers.rango.entrypoints=websecure"
+    #   - "traefik.http.routers.rango.tls=true"
+    #   - "traefik.http.routers.rango.middlewares=authelia@docker"
+    #   - "traefik.http.services.rango.loadbalancer.server.port=8000"
