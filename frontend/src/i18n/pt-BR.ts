@@ -124,6 +124,7 @@ export default {
     subtitle: 'Controle de presença por status (sem necessidade de peso ou quantidade exata).',
     newIngredient: 'Novo Ingrediente',
     searchPlaceholder: 'Buscar ingredientes na despensa...',
+    deleteConfirm: 'Remover "{name}" da despensa?',
     filters: {
       all: 'Todos',
       in_stock: 'Em Estoque',

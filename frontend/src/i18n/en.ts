@@ -124,6 +124,7 @@ export default {
     subtitle: 'Status-based presence tracking (no exact weights required).',
     newIngredient: 'New Ingredient',
     searchPlaceholder: 'Search pantry ingredients...',
+    deleteConfirm: 'Remove "{name}" from pantry?',
     filters: {
       all: 'All',
       in_stock: 'In Stock',

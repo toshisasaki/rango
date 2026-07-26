@@ -33,7 +33,7 @@
 
       <div class="flex items-center gap-2 overflow-x-auto">
         <button
-          v-for="st in ['all', 'in_stock', 'running_low', 'out_of_stock']"
+          v-for="st in ['all', 'out_of_stock', 'running_low', 'in_stock']"
           :key="st"
           @click="statusFilter = st"
           class="px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider border transition-all whitespace-nowrap"
@@ -61,13 +61,24 @@
             <span class="text-xs text-slate-400">{{ item.ingredient?.category }}</span>
           </div>
 
-          <!-- Status badge -->
-          <span
-            class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider border"
-            :class="statusBadgeClass(item.status)"
-          >
-            {{ t(`pantry.statusBtns.${item.status}`) }}
-          </span>
+          <div class="flex items-center gap-2">
+            <!-- Status badge -->
+            <span
+              class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider border"
+              :class="statusBadgeClass(item.status)"
+            >
+              {{ t(`pantry.statusBtns.${item.status}`) }}
+            </span>
+
+            <!-- Delete ingredient button -->
+            <button
+              @click="deleteItem(item)"
+              class="p-1 text-slate-400 hover:text-rose-400 text-xs transition-colors"
+              title="Excluir da despensa"
+            >
+              🗑️
+            </button>
+          </div>
         </div>
 
         <!-- Rapid Toggle Status Button Row -->
@@ -120,11 +131,24 @@ async function loadData() {
 }
 
 const filteredInventory = computed(() => {
-  return inventory.value.filter(item => {
-    const nameMatch = !search.value || item.ingredient?.name.toLowerCase().includes(search.value.toLowerCase())
-    const statusMatch = statusFilter.value === 'all' || item.status === statusFilter.value
-    return nameMatch && statusMatch
-  })
+  const statusPriority: Record<string, number> = {
+    out_of_stock: 1,
+    running_low: 2,
+    in_stock: 3,
+  }
+
+  return inventory.value
+    .filter(item => {
+      const nameMatch = !search.value || item.ingredient?.name.toLowerCase().includes(search.value.toLowerCase())
+      const statusMatch = statusFilter.value === 'all' || item.status === statusFilter.value
+      return nameMatch && statusMatch
+    })
+    .sort((a, b) => {
+      const pA = statusPriority[a.status] || 99
+      const pB = statusPriority[b.status] || 99
+      if (pA !== pB) return pA - pB
+      return (a.ingredient?.name || '').localeCompare(b.ingredient?.name || '')
+    })
 })
 
 function statusBadgeClass(status: string) {
@@ -143,6 +167,14 @@ function statusBadgeClass(status: string) {
 async function setStatus(item: InventoryItem, newStatus: 'in_stock' | 'running_low' | 'out_of_stock') {
   item.status = newStatus
   await api.updateInventoryStatus(item.id, newStatus)
+}
+
+async function deleteItem(item: InventoryItem) {
+  if (!item.ingredient) return
+  if (confirm(t('pantry.deleteConfirm', { name: item.ingredient.name }))) {
+    await api.deleteIngredient(item.ingredient_id)
+    await loadData()
+  }
 }
 
 async function openAddIngredientModal() {
