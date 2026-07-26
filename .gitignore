@@ -4,6 +4,8 @@ backend/__pycache__/
 backend/*.pyc
 backend/.pytest_cache/
 backend/rango.db
+backend/rango.db-wal
+backend/rango.db-shm
 
 # Node / Vite
 frontend/node_modules/
