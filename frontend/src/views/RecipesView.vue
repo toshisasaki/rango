@@ -16,7 +16,7 @@
       </button>
     </div>
 
-    <!-- Search & Filter Controls -->
+    <!-- Search & Dynamic Filter Tags Bar -->
     <div class="flex flex-col sm:flex-row gap-3">
       <div class="relative flex-1">
         <span class="absolute left-3 top-2.5 text-slate-500">🔍</span>
@@ -28,7 +28,7 @@
         />
       </div>
 
-      <!-- Tag Filters -->
+      <!-- Tag Filters with Create & Delete options -->
       <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
         <button
           @click="selectedTagId = null"
@@ -37,20 +37,37 @@
         >
           {{ t('recipes.allTags') }}
         </button>
-        <button
+
+        <div
           v-for="tag in tags"
           :key="tag.id"
-          @click="selectedTagId = selectedTagId === tag.id ? null : tag.id"
-          class="px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap"
+          class="flex items-center rounded-lg border transition-colors whitespace-nowrap group"
           :class="[
             selectedTagId === tag.id
               ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-              : tag.is_category_tag
-                ? 'bg-amber-500/10 text-amber-300 border-amber-500/20 hover:border-amber-500/40'
-                : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
+              : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
           ]"
         >
-          {{ tag.name }}
+          <button
+            @click="selectedTagId = selectedTagId === tag.id ? null : tag.id"
+            class="px-3 py-1.5 text-xs font-medium"
+          >
+            {{ tag.name }}
+          </button>
+          <button
+            @click.stop="deleteCustomTag(tag)"
+            class="pr-2 pl-0 text-[10px] text-slate-500 hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity"
+            title="Excluir tag"
+          >
+            ✕
+          </button>
+        </div>
+
+        <button
+          @click="createNewTag"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 whitespace-nowrap"
+        >
+          {{ t('recipes.addTag') }}
         </button>
       </div>
     </div>
@@ -93,8 +110,7 @@
             <span
               v-for="tag in recipe.tags"
               :key="tag.id"
-              class="px-2 py-0.5 rounded text-[11px] font-medium"
-              :class="tag.is_category_tag ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-slate-800 text-slate-300'"
+              class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700"
             >
               {{ tag.name }}
             </span>
@@ -160,9 +176,15 @@
             </div>
           </div>
 
-          <!-- Tags selection -->
+          <!-- Dynamic Tags Selection in Modal -->
           <div>
-            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">{{ t('recipes.audienceTags') }}</label>
+            <div class="flex justify-between items-center mb-1">
+              <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ t('recipes.audienceTags') }}</label>
+              <button @click="createNewTag" type="button" class="text-xs text-emerald-400 hover:underline font-semibold">
+                {{ t('recipes.addTag') }}
+              </button>
+            </div>
+
             <div class="flex flex-wrap gap-2">
               <button
                 v-for="tag in tags"
@@ -176,7 +198,7 @@
                     : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200'
                 ]"
               >
-                {{ tag.name }} {{ tag.is_category_tag ? '👶' : '' }}
+                {{ tag.name }}
               </button>
             </div>
           </div>
@@ -288,20 +310,27 @@ async function loadData() {
   recipes.value = rList
   tags.value = tList
   allIngredients.value = iList
+}
 
-  // Ensure default tags if none exist
-  if (tList.length === 0) {
-    const defaultTags = [
-      { name: 'Adulto', is_category_tag: true },
-      { name: 'Bebê', is_category_tag: true },
-      { name: 'Criança', is_category_tag: true },
-      { name: 'Rápida', is_category_tag: false },
-      { name: 'Vegetariana', is_category_tag: false },
-    ]
-    for (const dt of defaultTags) {
-      await api.createTag(dt)
+async function createNewTag() {
+  const name = prompt(t('recipes.newTagPrompt'))
+  if (name && name.trim()) {
+    try {
+      await api.createTag({ name: name.trim() })
+      tags.value = await api.getTags()
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to create tag')
     }
-    tags.value = await api.getTags()
+  }
+}
+
+async function deleteCustomTag(tag: Tag) {
+  if (confirm(t('recipes.deleteTagConfirm', { name: tag.name }))) {
+    await api.deleteTag(tag.id)
+    if (selectedTagId.value === tag.id) {
+      selectedTagId.value = null
+    }
+    await loadData()
   }
 }
 
