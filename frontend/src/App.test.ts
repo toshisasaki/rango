@@ -12,6 +12,7 @@ const router = createRouter({
     { path: '/grocery', component: { template: '<div>Grocery</div>' } },
     { path: '/inventory', component: { template: '<div>Inventory</div>' } },
     { path: '/freezer', component: { template: '<div>Freezer</div>' } },
+    { path: '/family', component: { template: '<div>Family</div>' } },
   ],
 })
 

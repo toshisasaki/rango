@@ -65,7 +65,7 @@ export interface FreezerItem {
 export interface MealPlan {
   id: number
   plan_date: string
-  meal_type: 'lunch' | 'dinner' | 'snack'
+  meal_type: string
   recipe_id?: number | null
   freezer_item_id?: number | null
   is_freezer_meal: boolean
@@ -93,4 +93,12 @@ export interface MealReview {
   outcome: 'cooked' | 'freezer' | 'takeout' | 'leftovers' | 'skipped'
   notes?: string | null
   extra_portions_frozen: number
+}
+
+export interface FamilyMember {
+  id: number
+  name: string
+  member_type: 'adult' | 'child' | 'baby'
+  daily_meals_count: number
+  notes?: string | null
 }

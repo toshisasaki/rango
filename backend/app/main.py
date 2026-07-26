@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.routers import (
+    family_members,
     freezer,
     grocery,
     ingredients,
@@ -43,6 +44,7 @@ app.include_router(meal_plans.router, prefix=settings.API_V1_STR)
 app.include_router(staples.router, prefix=settings.API_V1_STR)
 app.include_router(grocery.router, prefix=settings.API_V1_STR)
 app.include_router(meal_reviews.router, prefix=settings.API_V1_STR)
+app.include_router(family_members.router, prefix=settings.API_V1_STR)
 
 
 @app.get("/health")
@@ -53,7 +55,9 @@ def health_check():
 # Serve SPA static assets in production
 static_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "static"))
 if not os.path.exists(static_dir):
-    static_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "dist"))
+    static_dir = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "dist")
+    )
 
 if os.path.exists(static_dir):
     app.mount("/assets", StaticFiles(directory=os.path.join(static_dir, "assets")), name="assets")

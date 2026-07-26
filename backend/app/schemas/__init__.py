@@ -1,4 +1,7 @@
 from app.schemas.schemas import (
+    FamilyMemberCreate,
+    FamilyMemberOut,
+    FamilyMemberUpdate,
     FreezerCreate,
     FreezerOut,
     FreezerUpdate,
@@ -58,4 +61,7 @@ __all__ = [
     "GroceryItemUpdate",
     "GroceryItemOut",
     "GenerateGroceryRequest",
+    "FamilyMemberCreate",
+    "FamilyMemberUpdate",
+    "FamilyMemberOut",
 ]

@@ -28,6 +28,11 @@ const router = createRouter({
       name: 'grocery',
       component: () => import('../views/GroceryView.vue'),
     },
+    {
+      path: '/family',
+      name: 'family',
+      component: () => import('../views/FamilyView.vue'),
+    },
   ],
 })
 

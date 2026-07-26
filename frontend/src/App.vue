@@ -112,5 +112,6 @@ const navItems = computed(() => [
   { name: 'Grocery', label: t('nav.grocery'), path: '/grocery', icon: '🛒' },
   { name: 'Pantry', label: t('nav.pantry'), path: '/inventory', icon: '🥫' },
   { name: 'Freezer', label: t('nav.freezer'), path: '/freezer', icon: '🧊' },
+  { name: 'Family', label: t('nav.family'), path: '/family', icon: '👨‍👩‍👧‍👦' },
 ])
 </script>

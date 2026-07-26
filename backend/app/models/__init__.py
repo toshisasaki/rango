@@ -1,4 +1,5 @@
 from app.models.models import (
+    FamilyMember,
     FreezerInventory,
     GroceryItem,
     Ingredient,
@@ -25,5 +26,6 @@ __all__ = [
     "MealPlan",
     "MealReview",
     "GroceryItem",
+    "FamilyMember",
     "recipe_tags",
 ]

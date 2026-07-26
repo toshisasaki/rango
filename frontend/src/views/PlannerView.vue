@@ -22,9 +22,19 @@
       </div>
     </div>
 
-    <!-- Date Range Header -->
-    <div class="text-sm font-semibold text-slate-300 bg-slate-900/40 px-4 py-2 rounded-xl border border-slate-800/80 inline-block">
-      {{ t('planner.showing') }}: {{ formattedDateRange }}
+    <!-- Date Range & Family Config Summary Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-4 rounded-2xl border border-slate-800">
+      <div class="text-sm font-semibold text-slate-300">
+        {{ t('planner.showing') }}: <span class="text-emerald-400">{{ formattedDateRange }}</span>
+      </div>
+
+      <RouterLink
+        to="/family"
+        class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700"
+      >
+        <span>👨‍👩‍👧‍👦</span>
+        <span>{{ familyMembers.length }} membros ({{ totalHouseholdMeals }} refeições/dia)</span>
+      </RouterLink>
     </div>
 
     <!-- 7-Day Grid -->
@@ -48,12 +58,12 @@
           </span>
         </div>
 
-        <!-- Meal Slots (Lunch, Dinner, Snack) -->
-        <div class="space-y-2.5 flex-1">
+        <!-- Meal Slots (Breakfast, Lunch, Dinner, Snack) -->
+        <div class="space-y-2 flex-1">
           <div
-            v-for="slotType in (['lunch', 'dinner', 'snack'] as const)"
+            v-for="slotType in activeMealSlots"
             :key="slotType"
-            class="rounded-xl border p-2.5 space-y-1.5 transition-all text-xs"
+            class="rounded-xl border p-2 space-y-1 transition-all text-xs"
             :class="[
               getSlotPlan(day.dateStr, slotType)
                 ? getSlotPlan(day.dateStr, slotType)?.status === 'reviewed'
@@ -62,9 +72,9 @@
                 : 'bg-slate-950/40 border-dashed border-slate-800 hover:border-slate-700'
             ]"
           >
-            <div class="flex items-center justify-between text-[11px] uppercase tracking-wider font-semibold text-slate-400">
-              <span>{{ t(`planner.${slotType}`) }}</span>
-              <span v-if="getSlotPlan(day.dateStr, slotType)?.status === 'reviewed'" class="text-emerald-400 flex items-center gap-1 font-bold">
+            <div class="flex items-center justify-between text-[10px] uppercase tracking-wider font-semibold text-slate-400">
+              <span>{{ getSlotLabel(slotType) }}</span>
+              <span v-if="getSlotPlan(day.dateStr, slotType)?.status === 'reviewed'" class="text-emerald-400 font-bold">
                 {{ t('planner.reviewed') }}
               </span>
             </div>
@@ -73,14 +83,14 @@
             <div v-if="!getSlotPlan(day.dateStr, slotType)" class="py-1">
               <button
                 @click="openAssignModal(day.dateStr, slotType)"
-                class="w-full text-center text-slate-400 hover:text-emerald-400 font-medium text-xs flex items-center justify-center gap-1 py-1"
+                class="w-full text-center text-slate-400 hover:text-emerald-400 font-medium text-xs flex items-center justify-center gap-1 py-0.5"
               >
                 <span>➕</span> {{ t('planner.assignMeal') }}
               </button>
             </div>
 
             <!-- Assigned Slot State -->
-            <div v-else class="space-y-1.5">
+            <div v-else class="space-y-1">
               <div class="font-bold text-slate-100 text-xs flex items-start gap-1">
                 <span>{{ getSlotPlan(day.dateStr, slotType)?.is_freezer_meal ? '🧊' : '🍲' }}</span>
                 <span class="line-clamp-2">
@@ -89,7 +99,7 @@
               </div>
 
               <!-- Actions -->
-              <div class="flex items-center justify-between pt-1 border-t border-slate-800 text-[11px]">
+              <div class="flex items-center justify-between pt-1 border-t border-slate-800 text-[10px]">
                 <button
                   v-if="getSlotPlan(day.dateStr, slotType)?.status !== 'reviewed'"
                   @click="openReviewModal(getSlotPlan(day.dateStr, slotType)!)"
@@ -115,7 +125,7 @@
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4">
         <div class="flex justify-between items-center border-b border-slate-800 pb-3">
           <h2 class="text-lg font-bold text-slate-100">
-            {{ t('planner.assignTitle', { date: targetSlot?.dateStr, slot: t(`planner.${targetSlot?.slotType}`).toUpperCase() }) }}
+            {{ t('planner.assignTitle', { date: targetSlot?.dateStr, slot: getSlotLabel(targetSlot?.slotType || 'lunch').toUpperCase() }) }}
           </h2>
           <button @click="isAssignModalOpen = false" class="text-slate-400 hover:text-slate-200 text-xl font-bold">✕</button>
         </div>
@@ -127,14 +137,14 @@
             class="flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all"
             :class="assignMode === 'recipe' ? 'bg-emerald-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-slate-200'"
           >
-            {{ t('planner.recipeCatalog') }}
+            📖 {{ t('planner.recipeCatalog') }}
           </button>
           <button
             @click="assignMode = 'freezer'"
             class="flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all"
             :class="assignMode === 'freezer' ? 'bg-emerald-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-slate-200'"
           >
-            {{ t('planner.freezerStock') }}
+            🧊 {{ t('planner.freezerStock') }}
           </button>
         </div>
 
@@ -190,7 +200,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { MealPlan, Recipe, FreezerItem } from '@/api/types'
+import { RouterLink } from 'vue-router'
+import type { MealPlan, Recipe, FreezerItem, FamilyMember } from '@/api/types'
 import { api } from '@/api/client'
 import MealReviewModal from '@/components/MealReviewModal.vue'
 
@@ -200,15 +211,36 @@ const currentWeekStart = ref<Date>(getMonday(new Date()))
 const mealPlans = ref<MealPlan[]>([])
 const recipes = ref<Recipe[]>([])
 const freezerItems = ref<FreezerItem[]>([])
+const familyMembers = ref<FamilyMember[]>([])
 
 const isAssignModalOpen = ref(false)
-const targetSlot = ref<{ dateStr: string; slotType: 'lunch' | 'dinner' | 'snack' } | null>(null)
+const targetSlot = ref<{ dateStr: string; slotType: string } | null>(null)
 const assignMode = ref<'recipe' | 'freezer'>('recipe')
 const selectedRecipeId = ref<number | null>(null)
 const selectedFreezerItemId = ref<number | null>(null)
 
 const isReviewModalOpen = ref(false)
 const activeReviewPlan = ref<MealPlan | null>(null)
+
+const activeMealSlots = computed(() => {
+  // If household has members requiring 4 meals (e.g. baby/child), include breakfast, lunch, snack, dinner
+  const maxMeals = Math.max(3, ...familyMembers.value.map(m => m.daily_meals_count))
+  if (maxMeals >= 4) {
+    return ['breakfast', 'lunch', 'snack', 'dinner']
+  }
+  return ['lunch', 'dinner', 'snack']
+})
+
+const totalHouseholdMeals = computed(() => {
+  return familyMembers.value.reduce((sum, m) => sum + m.daily_meals_count, 0)
+})
+
+function getSlotLabel(slotType: string) {
+  if (['breakfast', 'lunch', 'dinner', 'snack'].includes(slotType)) {
+    return t(`planner.${slotType}`)
+  }
+  return slotType
+}
 
 function getMonday(d: Date): Date {
   const date = new Date(d)
@@ -254,18 +286,20 @@ async function loadPlannerData() {
   const startStr = weekDays.value[0].dateStr
   const endStr = weekDays.value[6].dateStr
 
-  const [plans, rList, fzList] = await Promise.all([
+  const [plans, rList, fzList, fmList] = await Promise.all([
     api.getMealPlans(startStr, endStr),
     api.getRecipes(),
     api.getFreezerItems(),
+    api.getFamilyMembers(),
   ])
 
   mealPlans.value = plans
   recipes.value = rList
   freezerItems.value = fzList.filter(f => f.quantity > 0)
+  familyMembers.value = fmList
 }
 
-function getSlotPlan(dateStr: string, slotType: 'lunch' | 'dinner' | 'snack'): MealPlan | undefined {
+function getSlotPlan(dateStr: string, slotType: string): MealPlan | undefined {
   return mealPlans.value.find(p => p.plan_date === dateStr && p.meal_type === slotType)
 }
 
@@ -281,7 +315,7 @@ function resetToCurrentWeek() {
   loadPlannerData()
 }
 
-function openAssignModal(dateStr: string, slotType: 'lunch' | 'dinner' | 'snack') {
+function openAssignModal(dateStr: string, slotType: string) {
   targetSlot.value = { dateStr, slotType }
   assignMode.value = 'recipe'
   selectedRecipeId.value = recipes.value.length > 0 ? recipes.value[0].id : null

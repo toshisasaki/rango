@@ -9,6 +9,7 @@ import type {
   MealPlan,
   GroceryItem,
   MealReview,
+  FamilyMember,
 } from './types'
 
 const API_BASE = '/api'
@@ -122,7 +123,7 @@ export const api = {
   },
   saveMealPlan: (data: {
     plan_date: string
-    meal_type: 'lunch' | 'dinner' | 'snack'
+    meal_type: string
     recipe_id?: number | null
     freezer_item_id?: number | null
     is_freezer_meal?: boolean
@@ -157,4 +158,12 @@ export const api = {
     extra_portions_frozen?: number
   }) => request<MealReview>('/reviews', { method: 'POST', body: JSON.stringify(data) }),
   getMealReviews: () => request<MealReview[]>('/reviews'),
+
+  // Family Members
+  getFamilyMembers: () => request<FamilyMember[]>('/family-members'),
+  createFamilyMember: (data: Partial<FamilyMember>) =>
+    request<FamilyMember>('/family-members', { method: 'POST', body: JSON.stringify(data) }),
+  updateFamilyMember: (id: number, data: Partial<FamilyMember>) =>
+    request<FamilyMember>(`/family-members/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteFamilyMember: (id: number) => request<void>(`/family-members/${id}`, { method: 'DELETE' }),
 }

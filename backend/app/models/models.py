@@ -130,7 +130,7 @@ class MealPlan(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     plan_date = Column(Date, nullable=False)
-    meal_type = Column(String, nullable=False)  # lunch, dinner, snack
+    meal_type = Column(String, nullable=False)  # breakfast, lunch, dinner, snack
     recipe_id = Column(Integer, ForeignKey("recipes.id", ondelete="SET NULL"), nullable=True)
     freezer_item_id = Column(Integer, ForeignKey("freezer_inventory.id", ondelete="SET NULL"), nullable=True)
     is_freezer_meal = Column(Boolean, default=False)
@@ -170,3 +170,13 @@ class GroceryItem(Base):
 
     store = relationship("Store", back_populates="grocery_items")
     recipe = relationship("Recipe")
+
+
+class FamilyMember(Base):
+    __tablename__ = "family_members"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False)
+    member_type = Column(String, nullable=False, default="adult")  # adult, child, baby
+    daily_meals_count = Column(Integer, nullable=False, default=3)
+    notes = Column(Text, nullable=True)

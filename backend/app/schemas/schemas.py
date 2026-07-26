@@ -18,7 +18,7 @@ class StoreCreate(StoreBase):
 class StoreUpdate(BaseModel):
     name: str | None = None
     icon: str | None = None
-    is_default: bool | None = None
+    is_default: str | bool | None = None
 
 
 class StoreOut(StoreBase):
@@ -172,7 +172,7 @@ class FreezerOut(BaseModel):
 # Meal Plans
 class MealPlanCreate(BaseModel):
     plan_date: date
-    meal_type: Literal["lunch", "dinner", "snack"]
+    meal_type: str  # breakfast, lunch, dinner, snack, etc.
     recipe_id: int | None = None
     freezer_item_id: int | None = None
     is_freezer_meal: bool = False
@@ -245,3 +245,28 @@ class GroceryItemOut(BaseModel):
 class GenerateGroceryRequest(BaseModel):
     start_date: date
     end_date: date
+
+
+# Family Members
+class FamilyMemberBase(BaseModel):
+    name: str
+    member_type: Literal["adult", "child", "baby"] = "adult"
+    daily_meals_count: int = 3
+    notes: str | None = None
+
+
+class FamilyMemberCreate(FamilyMemberBase):
+    pass
+
+
+class FamilyMemberUpdate(BaseModel):
+    name: str | None = None
+    member_type: Literal["adult", "child", "baby"] | None = None
+    daily_meals_count: int | None = None
+    notes: str | None = None
+
+
+class FamilyMemberOut(FamilyMemberBase):
+    id: int
+
+    model_config = ConfigDict(from_attributes=True)
