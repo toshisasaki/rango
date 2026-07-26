@@ -192,6 +192,26 @@ class MealPlanOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+# Meal Reviews
+class MealReviewCreate(BaseModel):
+    meal_plan_id: int
+    outcome: Literal["cooked", "freezer", "takeout", "leftovers", "skipped"]
+    notes: str | None = None
+    depleting_ingredient_ids: list[int] = []
+    extra_portions_frozen: int = 0
+
+
+class MealReviewOut(BaseModel):
+    id: int
+    meal_plan_id: int
+    review_date: datetime
+    outcome: str
+    notes: str | None = None
+    extra_portions_frozen: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 # Grocery Items
 class GroceryItemCreate(BaseModel):
     store_id: int

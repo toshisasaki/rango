@@ -8,6 +8,7 @@ from app.routers import (
     ingredients,
     inventory,
     meal_plans,
+    meal_reviews,
     recipes,
     staples,
     stores,
@@ -37,6 +38,7 @@ app.include_router(freezer.router, prefix=settings.API_V1_STR)
 app.include_router(meal_plans.router, prefix=settings.API_V1_STR)
 app.include_router(staples.router, prefix=settings.API_V1_STR)
 app.include_router(grocery.router, prefix=settings.API_V1_STR)
+app.include_router(meal_reviews.router, prefix=settings.API_V1_STR)
 
 
 @app.get("/health")
