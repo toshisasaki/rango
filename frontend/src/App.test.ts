@@ -1,0 +1,28 @@
+import { mount } from '@vue/test-utils'
+import { describe, it, expect } from 'vitest'
+import { createRouter, createMemoryHistory } from 'vue-router'
+import App from './App.vue'
+
+const router = createRouter({
+  history: createMemoryHistory(),
+  routes: [
+    { path: '/', component: { template: '<div>Planner</div>' } },
+    { path: '/recipes', component: { template: '<div>Recipes</div>' } },
+    { path: '/grocery', component: { template: '<div>Grocery</div>' } },
+    { path: '/inventory', component: { template: '<div>Inventory</div>' } },
+    { path: '/freezer', component: { template: '<div>Freezer</div>' } },
+  ],
+})
+
+describe('App.vue', () => {
+  it('renders application title', async () => {
+    router.push('/')
+    await router.isReady()
+    const wrapper = mount(App, {
+      global: {
+        plugins: [router],
+      },
+    })
+    expect(wrapper.text()).toContain('Rango')
+  })
+})
