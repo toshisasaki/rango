@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, it, expect } from 'vitest'
 import { createRouter, createMemoryHistory } from 'vue-router'
+import { i18n } from './i18n'
 import App from './App.vue'
 
 const router = createRouter({
@@ -20,7 +21,7 @@ describe('App.vue', () => {
     await router.isReady()
     const wrapper = mount(App, {
       global: {
-        plugins: [router],
+        plugins: [router, i18n],
       },
     })
     expect(wrapper.text()).toContain('Rango')

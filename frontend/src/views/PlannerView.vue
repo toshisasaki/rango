@@ -4,27 +4,27 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
         <h1 class="text-2xl font-bold text-slate-100 flex items-center gap-2">
-          <span>📅</span> Weekly Meal Planner
+          <span>📅</span> {{ t('planner.title') }}
         </h1>
-        <p class="text-slate-400 text-sm">Schedule recipes or freezer stock for the week.</p>
+        <p class="text-slate-400 text-sm">{{ t('planner.subtitle') }}</p>
       </div>
 
       <div class="flex items-center gap-2 bg-slate-900 border border-slate-800 p-1.5 rounded-2xl shadow-md self-start">
         <button @click="navigateWeek(-7)" class="p-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-slate-800 text-xs font-bold">
-          ◀ Prev
+          {{ t('planner.prev') }}
         </button>
         <button @click="resetToCurrentWeek" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 font-semibold text-xs border border-emerald-500/30">
-          Today
+          {{ t('planner.today') }}
         </button>
         <button @click="navigateWeek(7)" class="p-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-slate-800 text-xs font-bold">
-          Next ▶
+          {{ t('planner.next') }}
         </button>
       </div>
     </div>
 
     <!-- Date Range Header -->
     <div class="text-sm font-semibold text-slate-300 bg-slate-900/40 px-4 py-2 rounded-xl border border-slate-800/80 inline-block">
-      Showing: {{ formattedDateRange }}
+      {{ t('planner.showing') }}: {{ formattedDateRange }}
     </div>
 
     <!-- 7-Day Grid -->
@@ -44,7 +44,7 @@
             <span class="text-[11px] text-slate-400">{{ day.dateFormatted }}</span>
           </div>
           <span v-if="day.isToday" class="px-1.5 py-0.5 rounded text-[10px] bg-emerald-500/20 text-emerald-300 font-bold uppercase">
-            Today
+            {{ t('planner.today') }}
           </span>
         </div>
 
@@ -63,9 +63,9 @@
             ]"
           >
             <div class="flex items-center justify-between text-[11px] uppercase tracking-wider font-semibold text-slate-400">
-              <span>{{ slotType }}</span>
+              <span>{{ t(`planner.${slotType}`) }}</span>
               <span v-if="getSlotPlan(day.dateStr, slotType)?.status === 'reviewed'" class="text-emerald-400 flex items-center gap-1 font-bold">
-                ✓ Reviewed
+                {{ t('planner.reviewed') }}
               </span>
             </div>
 
@@ -75,7 +75,7 @@
                 @click="openAssignModal(day.dateStr, slotType)"
                 class="w-full text-center text-slate-400 hover:text-emerald-400 font-medium text-xs flex items-center justify-center gap-1 py-1"
               >
-                <span>➕</span> Assign Meal
+                <span>➕</span> {{ t('planner.assignMeal') }}
               </button>
             </div>
 
@@ -84,7 +84,7 @@
               <div class="font-bold text-slate-100 text-xs flex items-start gap-1">
                 <span>{{ getSlotPlan(day.dateStr, slotType)?.is_freezer_meal ? '🧊' : '🍲' }}</span>
                 <span class="line-clamp-2">
-                  {{ getSlotPlan(day.dateStr, slotType)?.recipe?.title || getSlotPlan(day.dateStr, slotType)?.freezer_item?.name || 'Assigned Meal' }}
+                  {{ getSlotPlan(day.dateStr, slotType)?.recipe?.title || getSlotPlan(day.dateStr, slotType)?.freezer_item?.name }}
                 </span>
               </div>
 
@@ -95,13 +95,13 @@
                   @click="openReviewModal(getSlotPlan(day.dateStr, slotType)!)"
                   class="text-emerald-400 hover:underline font-semibold"
                 >
-                  Audit / Review
+                  {{ t('planner.auditReview') }}
                 </button>
                 <button
                   @click="removeMealPlan(getSlotPlan(day.dateStr, slotType)!.id)"
                   class="text-slate-400 hover:text-rose-400 ml-auto"
                 >
-                  Remove
+                  {{ t('planner.remove') }}
                 </button>
               </div>
             </div>
@@ -115,7 +115,7 @@
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4">
         <div class="flex justify-between items-center border-b border-slate-800 pb-3">
           <h2 class="text-lg font-bold text-slate-100">
-            Assign Meal for {{ targetSlot?.dateStr }} ({{ targetSlot?.slotType.toUpperCase() }})
+            {{ t('planner.assignTitle', { date: targetSlot?.dateStr, slot: t(`planner.${targetSlot?.slotType}`).toUpperCase() }) }}
           </h2>
           <button @click="isAssignModalOpen = false" class="text-slate-400 hover:text-slate-200 text-xl font-bold">✕</button>
         </div>
@@ -127,25 +127,25 @@
             class="flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all"
             :class="assignMode === 'recipe' ? 'bg-emerald-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-slate-200'"
           >
-            📖 Recipe Catalog
+            {{ t('planner.recipeCatalog') }}
           </button>
           <button
             @click="assignMode = 'freezer'"
             class="flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all"
             :class="assignMode === 'freezer' ? 'bg-emerald-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-slate-200'"
           >
-            🧊 Freezer Stock
+            {{ t('planner.freezerStock') }}
           </button>
         </div>
 
         <!-- Recipe Selector -->
         <div v-if="assignMode === 'recipe'" class="space-y-2">
-          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Select Recipe</label>
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ t('planner.selectRecipe') }}</label>
           <select
             v-model="selectedRecipeId"
             class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
           >
-            <option :value="null" disabled>Choose a recipe...</option>
+            <option :value="null" disabled>{{ t('planner.chooseRecipePlaceholder') }}</option>
             <option v-for="r in recipes" :key="r.id" :value="r.id">
               {{ r.title }} ({{ r.prep_time_min + r.cook_time_min }}m)
             </option>
@@ -154,24 +154,24 @@
 
         <!-- Freezer Item Selector -->
         <div v-else class="space-y-2">
-          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Select Freezer Stock</label>
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ t('planner.selectFreezer') }}</label>
           <select
             v-model="selectedFreezerItemId"
             class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
           >
-            <option :value="null" disabled>Choose a frozen item...</option>
+            <option :value="null" disabled>{{ t('planner.chooseFreezerPlaceholder') }}</option>
             <option v-for="fz in freezerItems" :key="fz.id" :value="fz.id">
-              {{ fz.name }} ({{ fz.quantity }} left)
+              {{ fz.name }} ({{ fz.quantity }} {{ t('planner.left') }})
             </option>
           </select>
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
           <button @click="isAssignModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 bg-slate-800/40">
-            Cancel
+            {{ t('planner.cancel') }}
           </button>
           <button @click="saveSlotAssignment" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md">
-            Save Slot
+            {{ t('planner.saveSlot') }}
           </button>
         </div>
       </div>
@@ -189,9 +189,12 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { MealPlan, Recipe, FreezerItem } from '@/api/types'
 import { api } from '@/api/client'
 import MealReviewModal from '@/components/MealReviewModal.vue'
+
+const { t, locale } = useI18n()
 
 const currentWeekStart = ref<Date>(getMonday(new Date()))
 const mealPlans = ref<MealPlan[]>([])
@@ -221,6 +224,7 @@ function formatDateStr(d: Date): string {
 const weekDays = computed(() => {
   const days = []
   const todayStr = formatDateStr(new Date())
+  const loc = locale.value === 'pt-BR' ? 'pt-BR' : 'en-US'
 
   for (let i = 0; i < 7; i++) {
     const dayDate = new Date(currentWeekStart.value)
@@ -229,8 +233,8 @@ const weekDays = computed(() => {
 
     days.push({
       dateStr,
-      dateFormatted: dayDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      dayName: dayDate.toLocaleDateString('en-US', { weekday: 'short' }),
+      dateFormatted: dayDate.toLocaleDateString(loc, { month: 'short', day: 'numeric' }),
+      dayName: dayDate.toLocaleDateString(loc, { weekday: 'short' }),
       isToday: dateStr === todayStr,
     })
   }

@@ -7,8 +7,8 @@
           🦎
         </div>
         <div>
-          <h1 class="font-bold text-lg text-white tracking-wide">Rango</h1>
-          <p class="text-xs text-slate-400">Meal & Grocery Planner</p>
+          <h1 class="font-bold text-lg text-white tracking-wide">{{ t('app.title') }}</h1>
+          <p class="text-xs text-slate-400">{{ t('app.subtitle') }}</p>
         </div>
       </div>
 
@@ -25,12 +25,25 @@
           ]"
         >
           <span class="text-lg">{{ item.icon }}</span>
-          <span>{{ item.name }}</span>
+          <span>{{ item.label }}</span>
         </RouterLink>
       </nav>
 
+      <!-- Language Selector -->
+      <div class="flex items-center justify-between px-3 py-2 bg-slate-800/40 rounded-xl border border-slate-800 text-xs">
+        <span class="text-slate-400">🌐 {{ t('app.language') }}</span>
+        <select
+          v-model="currentLocale"
+          @change="changeLocale"
+          class="bg-slate-950 border border-slate-700 text-slate-200 rounded px-2 py-1 text-xs focus:outline-none focus:border-emerald-500 cursor-pointer"
+        >
+          <option value="pt-BR">🇧🇷 Português</option>
+          <option value="en">🇺🇸 English</option>
+        </select>
+      </div>
+
       <div class="px-3 py-2 bg-slate-800/40 rounded-xl border border-slate-800 text-xs text-slate-400 flex items-center justify-between">
-        <span>Offline PWA Mode</span>
+        <span>{{ t('app.offlinePwaMode') }}</span>
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
       </div>
     </aside>
@@ -39,9 +52,19 @@
     <header class="md:hidden flex items-center justify-between p-4 bg-slate-900 border-b border-slate-800">
       <div class="flex items-center gap-2">
         <span class="text-2xl">🦎</span>
-        <span class="font-bold text-slate-100">Rango</span>
+        <span class="font-bold text-slate-100">{{ t('app.title') }}</span>
       </div>
-      <span class="text-xs px-2 py-1 rounded bg-slate-800 text-emerald-400 font-medium">PWA Ready</span>
+      <div class="flex items-center gap-2">
+        <select
+          v-model="currentLocale"
+          @change="changeLocale"
+          class="bg-slate-950 border border-slate-700 text-slate-200 rounded px-2 py-1 text-xs"
+        >
+          <option value="pt-BR">🇧🇷 PT</option>
+          <option value="en">🇺🇸 EN</option>
+        </select>
+        <span class="text-xs px-2 py-1 rounded bg-slate-800 text-emerald-400 font-medium">{{ t('app.pwaReady') }}</span>
+      </div>
     </header>
 
     <!-- Main Content Area -->
@@ -63,22 +86,31 @@
         ]"
       >
         <span class="text-xl">{{ item.icon }}</span>
-        <span>{{ item.name }}</span>
+        <span>{{ item.label }}</span>
       </RouterLink>
     </nav>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 
+const { t, locale } = useI18n()
 const $route = useRoute()
+const currentLocale = ref(locale.value)
 
-const navItems = [
-  { name: 'Planner', path: '/', icon: '📅' },
-  { name: 'Recipes', path: '/recipes', icon: '📖' },
-  { name: 'Grocery', path: '/grocery', icon: '🛒' },
-  { name: 'Pantry', path: '/inventory', icon: '🥫' },
-  { name: 'Freezer', path: '/freezer', icon: '🧊' },
-]
+function changeLocale() {
+  locale.value = currentLocale.value
+  localStorage.setItem('rango_locale', currentLocale.value)
+}
+
+const navItems = computed(() => [
+  { name: 'Planner', label: t('nav.planner'), path: '/', icon: '📅' },
+  { name: 'Recipes', label: t('nav.recipes'), path: '/recipes', icon: '📖' },
+  { name: 'Grocery', label: t('nav.grocery'), path: '/grocery', icon: '🛒' },
+  { name: 'Pantry', label: t('nav.pantry'), path: '/inventory', icon: '🥫' },
+  { name: 'Freezer', label: t('nav.freezer'), path: '/freezer', icon: '🧊' },
+])
 </script>

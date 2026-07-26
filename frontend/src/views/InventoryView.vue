@@ -4,9 +4,9 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
         <h1 class="text-2xl font-bold text-slate-100 flex items-center gap-2">
-          <span>🥫</span> Simplified Pantry Inventory
+          <span>🥫</span> {{ t('pantry.title') }}
         </h1>
-        <p class="text-slate-400 text-sm">Status-based presence tracking (no exact weights required).</p>
+        <p class="text-slate-400 text-sm">{{ t('pantry.subtitle') }}</p>
       </div>
 
       <div class="flex items-center gap-2">
@@ -14,7 +14,7 @@
           @click="openAddIngredientModal"
           class="flex items-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm rounded-xl shadow-lg shadow-emerald-500/20"
         >
-          <span>➕</span> New Ingredient
+          <span>➕</span> {{ t('pantry.newIngredient') }}
         </button>
       </div>
     </div>
@@ -26,7 +26,7 @@
         <input
           v-model="search"
           type="text"
-          placeholder="Search pantry ingredients..."
+          :placeholder="t('pantry.searchPlaceholder')"
           class="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
         />
       </div>
@@ -43,7 +43,7 @@
               : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
           ]"
         >
-          {{ st.replace('_', ' ') }}
+          {{ t(`pantry.filters.${st}`) }}
         </button>
       </div>
     </div>
@@ -66,7 +66,7 @@
             class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider border"
             :class="statusBadgeClass(item.status)"
           >
-            {{ item.status.replace('_', ' ') }}
+            {{ t(`pantry.statusBtns.${item.status}`) }}
           </span>
         </div>
 
@@ -77,21 +77,21 @@
             class="py-1.5 rounded-lg text-[11px] font-semibold transition-all border"
             :class="item.status === 'in_stock' ? 'bg-emerald-500/30 text-emerald-300 border-emerald-500' : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-800'"
           >
-            In Stock
+            {{ t('pantry.statusBtns.in_stock') }}
           </button>
           <button
             @click="setStatus(item, 'running_low')"
             class="py-1.5 rounded-lg text-[11px] font-semibold transition-all border"
             :class="item.status === 'running_low' ? 'bg-amber-500/30 text-amber-300 border-amber-500' : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-800'"
           >
-            Low
+            {{ t('pantry.statusBtns.running_low') }}
           </button>
           <button
             @click="setStatus(item, 'out_of_stock')"
             class="py-1.5 rounded-lg text-[11px] font-semibold transition-all border"
             :class="item.status === 'out_of_stock' ? 'bg-rose-500/30 text-rose-300 border-rose-500' : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-800'"
           >
-            Out
+            {{ t('pantry.statusBtns.out_of_stock') }}
           </button>
         </div>
       </div>
@@ -101,8 +101,11 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { InventoryItem } from '@/api/types'
 import { api } from '@/api/client'
+
+const { t } = useI18n()
 
 const inventory = ref<InventoryItem[]>([])
 const search = ref('')
@@ -143,9 +146,9 @@ async function setStatus(item: InventoryItem, newStatus: 'in_stock' | 'running_l
 }
 
 async function openAddIngredientModal() {
-  const name = prompt('Enter new ingredient name:')
+  const name = prompt(t('pantry.newIngredientNamePrompt'))
   if (name && name.trim()) {
-    const category = prompt('Enter category (Produce, Pantry, Dairy, Meat, etc.):', 'Pantry') || 'Pantry'
+    const category = prompt(t('pantry.newIngredientCategoryPrompt'), 'Mercearia') || 'Mercearia'
     await api.createIngredient({ name: name.trim(), category })
     await loadData()
   }

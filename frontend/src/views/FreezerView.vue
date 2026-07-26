@@ -4,23 +4,23 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
         <h1 class="text-2xl font-bold text-slate-100 flex items-center gap-2">
-          <span>🧊</span> Freezer Inventory
+          <span>🧊</span> {{ t('freezer.title') }}
         </h1>
-        <p class="text-slate-400 text-sm">Track pre-cooked meals, leftover portions, and frozen stock.</p>
+        <p class="text-slate-400 text-sm">{{ t('freezer.subtitle') }}</p>
       </div>
 
       <button
         @click="openAddModal"
         class="flex items-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm rounded-xl shadow-lg shadow-emerald-500/20"
       >
-        <span>➕</span> Add Frozen Item
+        <span>➕</span> {{ t('freezer.addFrozenItem') }}
       </button>
     </div>
 
     <!-- Items List -->
     <div v-if="freezerItems.length === 0" class="text-center py-12 bg-slate-900/40 rounded-2xl border border-slate-800">
       <span class="text-4xl">🧊</span>
-      <p class="text-slate-400 text-sm mt-2">No items in the freezer!</p>
+      <p class="text-slate-400 text-sm mt-2">{{ t('freezer.emptyState') }}</p>
     </div>
 
     <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -34,12 +34,12 @@
             <h3 class="font-bold text-slate-100 text-lg">{{ item.name }}</h3>
             <button @click="deleteItem(item.id)" class="text-slate-500 hover:text-rose-400 text-xs p-1">🗑️</button>
           </div>
-          <p class="text-xs text-slate-400">Date Frozen: {{ item.date_frozen }}</p>
+          <p class="text-xs text-slate-400">{{ t('freezer.dateFrozen') }}: {{ item.date_frozen }}</p>
         </div>
 
         <!-- Quantity Adjuster -->
         <div class="flex items-center justify-between pt-3 border-t border-slate-800">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Portion Count</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">{{ t('freezer.portionCount') }}</span>
           <div class="flex items-center gap-3 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
             <button
               @click="updateQuantity(item, -1)"
@@ -63,8 +63,11 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { FreezerItem } from '@/api/types'
 import { api } from '@/api/client'
+
+const { t } = useI18n()
 
 const freezerItems = ref<FreezerItem[]>([])
 
@@ -79,7 +82,7 @@ async function loadData() {
 async function updateQuantity(item: FreezerItem, delta: number) {
   const newQty = item.quantity + delta
   if (newQty <= 0) {
-    if (confirm(`Remove ${item.name} from freezer inventory?`)) {
+    if (confirm(t('freezer.deleteConfirm', { name: item.name }))) {
       await api.deleteFreezerItem(item.id)
       await loadData()
     }
@@ -90,16 +93,16 @@ async function updateQuantity(item: FreezerItem, delta: number) {
 }
 
 async function deleteItem(id: number) {
-  if (confirm('Delete this freezer item?')) {
+  if (confirm(t('freezer.deleteConfirm', { name: 'this item' }))) {
     await api.deleteFreezerItem(id)
     await loadData()
   }
 }
 
 async function openAddModal() {
-  const name = prompt('Enter freezer meal name:')
+  const name = prompt(t('freezer.newItemPromptName'))
   if (name && name.trim()) {
-    const qtyStr = prompt('Enter quantity of portions:', '2')
+    const qtyStr = prompt(t('freezer.newItemPromptQty'), '2')
     const qty = parseInt(qtyStr || '1', 10) || 1
     await api.createFreezerItem({ name: name.trim(), quantity: qty })
     await loadData()

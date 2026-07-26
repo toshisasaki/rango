@@ -4,15 +4,15 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
         <h1 class="text-2xl font-bold text-slate-100 flex items-center gap-2">
-          <span>📖</span> Recipe Manager
+          <span>📖</span> {{ t('recipes.title') }}
         </h1>
-        <p class="text-slate-400 text-sm">Organize family recipes, audience tags, and ingredient mappings.</p>
+        <p class="text-slate-400 text-sm">{{ t('recipes.subtitle') }}</p>
       </div>
       <button
         @click="openModal()"
         class="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm rounded-xl shadow-lg shadow-emerald-500/20 transition-all"
       >
-        <span>➕</span> New Recipe
+        <span>➕</span> {{ t('recipes.newRecipe') }}
       </button>
     </div>
 
@@ -23,7 +23,7 @@
         <input
           v-model="search"
           type="text"
-          placeholder="Search recipes..."
+          :placeholder="t('recipes.searchPlaceholder')"
           class="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
         />
       </div>
@@ -35,7 +35,7 @@
           class="px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap"
           :class="selectedTagId === null ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'"
         >
-          All Tags
+          {{ t('recipes.allTags') }}
         </button>
         <button
           v-for="tag in tags"
@@ -58,7 +58,7 @@
     <!-- Recipe Grid -->
     <div v-if="filteredRecipes.length === 0" class="text-center py-12 bg-slate-900/50 rounded-2xl border border-slate-800">
       <span class="text-4xl">🍳</span>
-      <p class="text-slate-400 mt-2 text-sm">No recipes found. Create one to get started!</p>
+      <p class="text-slate-400 mt-2 text-sm">{{ t('recipes.noRecipesFound') }}</p>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -84,8 +84,8 @@
 
           <!-- Times & Prep Info -->
           <div class="flex items-center gap-3 text-xs text-slate-400 font-medium">
-            <span v-if="recipe.prep_time_min">⏱️ Prep: {{ recipe.prep_time_min }}m</span>
-            <span v-if="recipe.cook_time_min">🔥 Cook: {{ recipe.cook_time_min }}m</span>
+            <span v-if="recipe.prep_time_min">⏱️ {{ t('recipes.prep') }}: {{ recipe.prep_time_min }}m</span>
+            <span v-if="recipe.cook_time_min">🔥 {{ t('recipes.cook') }}: {{ recipe.cook_time_min }}m</span>
           </div>
 
           <!-- Tags -->
@@ -103,8 +103,8 @@
 
         <!-- Recipe Ingredients snippet -->
         <div class="mt-4 pt-3 border-t border-slate-800/80 text-xs text-slate-400 flex justify-between items-center">
-          <span>{{ recipe.recipe_ingredients.length }} ingredients</span>
-          <button @click="openModal(recipe)" class="text-emerald-400 hover:underline font-medium">View / Edit</button>
+          <span>{{ t('recipes.ingredientsCount', { count: recipe.recipe_ingredients.length }) }}</span>
+          <button @click="openModal(recipe)" class="text-emerald-400 hover:underline font-medium">{{ t('recipes.viewEdit') }}</button>
         </div>
       </div>
     </div>
@@ -113,35 +113,35 @@
     <div v-if="isModalOpen" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-2xl w-full shadow-2xl space-y-5 my-8">
         <div class="flex justify-between items-center border-b border-slate-800 pb-3">
-          <h2 class="text-xl font-bold text-slate-100">{{ editingRecipeId ? 'Edit Recipe' : 'Create New Recipe' }}</h2>
+          <h2 class="text-xl font-bold text-slate-100">{{ editingRecipeId ? t('recipes.editTitle') : t('recipes.createTitle') }}</h2>
           <button @click="closeModal" class="text-slate-400 hover:text-slate-200 text-xl font-bold">✕</button>
         </div>
 
         <!-- Form fields -->
         <div class="space-y-4">
           <div>
-            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Title</label>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">{{ t('recipes.fieldTitle') }}</label>
             <input
               v-model="form.title"
               type="text"
-              placeholder="e.g. Baby-friendly Pasta Bolognese"
+              :placeholder="t('recipes.titlePlaceholder')"
               class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Description</label>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">{{ t('recipes.fieldDescription') }}</label>
             <input
               v-model="form.description"
               type="text"
-              placeholder="Short overview..."
+              :placeholder="t('recipes.descPlaceholder')"
               class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
             />
           </div>
 
           <div class="grid grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Prep Time (mins)</label>
+              <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">{{ t('recipes.prepTime') }}</label>
               <input
                 v-model.number="form.prep_time_min"
                 type="number"
@@ -150,7 +150,7 @@
               />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Cook Time (mins)</label>
+              <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">{{ t('recipes.cookTime') }}</label>
               <input
                 v-model.number="form.cook_time_min"
                 type="number"
@@ -162,7 +162,7 @@
 
           <!-- Tags selection -->
           <div>
-            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Audience & Search Tags</label>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">{{ t('recipes.audienceTags') }}</label>
             <div class="flex flex-wrap gap-2">
               <button
                 v-for="tag in tags"
@@ -184,9 +184,9 @@
           <!-- Ingredient list mapping -->
           <div class="space-y-2">
             <div class="flex justify-between items-center">
-              <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Ingredients Mapping</label>
+              <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ t('recipes.ingredientsMapping') }}</label>
               <button @click="addIngredientRow" type="button" class="text-xs font-semibold text-emerald-400 hover:underline">
-                + Add Ingredient
+                {{ t('recipes.addIngredientRow') }}
               </button>
             </div>
 
@@ -195,7 +195,7 @@
                 v-model="row.ingredient_id"
                 class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
               >
-                <option :value="0" disabled>Select Ingredient...</option>
+                <option :value="0" disabled>{{ t('recipes.selectIngredientPlaceholder') }}</option>
                 <option v-for="ing in allIngredients" :key="ing.id" :value="ing.id">
                   {{ ing.name }} ({{ ing.category }})
                 </option>
@@ -204,7 +204,7 @@
               <input
                 v-model="row.display_amount"
                 type="text"
-                placeholder="Amount (e.g. 200g, 1 tbsp)"
+                :placeholder="t('recipes.amountPlaceholder')"
                 class="w-40 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
               />
 
@@ -216,11 +216,11 @@
 
           <!-- Instructions (Markdown) -->
           <div>
-            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Instructions (Markdown)</label>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">{{ t('recipes.instructions') }}</label>
             <textarea
               v-model="form.instructions"
               rows="4"
-              placeholder="1. Chop onions...\n2. Heat olive oil..."
+              :placeholder="t('recipes.instructionsPlaceholder')"
               class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-emerald-500 font-mono"
             ></textarea>
           </div>
@@ -228,10 +228,10 @@
 
         <div class="flex justify-end gap-3 border-t border-slate-800 pt-4">
           <button @click="closeModal" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-400 bg-slate-800/40">
-            Cancel
+            {{ t('planner.cancel') }}
           </button>
           <button @click="saveRecipe" type="button" class="px-5 py-2 rounded-xl text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20">
-            Save Recipe
+            {{ t('recipes.saveRecipe') }}
           </button>
         </div>
       </div>
@@ -241,8 +241,11 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { Recipe, Tag, Ingredient } from '@/api/types'
 import { api } from '@/api/client'
+
+const { t } = useI18n()
 
 const recipes = ref<Recipe[]>([])
 const tags = ref<Tag[]>([])
@@ -289,11 +292,11 @@ async function loadData() {
   // Ensure default tags if none exist
   if (tList.length === 0) {
     const defaultTags = [
-      { name: 'Adult', is_category_tag: true },
-      { name: 'Baby', is_category_tag: true },
-      { name: 'Child', is_category_tag: true },
-      { name: 'Quick', is_category_tag: false },
-      { name: 'Vegetarian', is_category_tag: false },
+      { name: 'Adulto', is_category_tag: true },
+      { name: 'Bebê', is_category_tag: true },
+      { name: 'Criança', is_category_tag: true },
+      { name: 'Rápida', is_category_tag: false },
+      { name: 'Vegetariana', is_category_tag: false },
     ]
     for (const dt of defaultTags) {
       await api.createTag(dt)
@@ -355,7 +358,7 @@ function removeIngredientRow(idx: number) {
 
 async function saveRecipe() {
   if (!form.value.title.trim()) {
-    alert('Please enter a recipe title')
+    alert(t('recipes.enterTitleAlert'))
     return
   }
 
@@ -375,7 +378,7 @@ async function saveRecipe() {
 }
 
 async function deleteRecipe(id: number) {
-  if (confirm('Delete this recipe?')) {
+  if (confirm(t('recipes.deleteConfirm'))) {
     await api.deleteRecipe(id)
     await loadData()
   }

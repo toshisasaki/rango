@@ -4,7 +4,7 @@
       <!-- Modal Header -->
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-xl font-bold text-slate-100">Review Meal Outcome</h2>
+          <h2 class="text-xl font-bold text-slate-100">{{ t('review.title') }}</h2>
           <p class="text-xs text-slate-400 mt-1">
             {{ plan?.plan_date }} • {{ plan?.meal_type.toUpperCase() }}
           </p>
@@ -16,10 +16,10 @@
       <div class="p-4 rounded-xl bg-slate-800/50 border border-slate-700/50 flex items-center justify-between">
         <div>
           <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-            {{ plan?.is_freezer_meal ? 'Freezer Meal' : 'Planned Recipe' }}
+            {{ plan?.is_freezer_meal ? t('review.freezerMeal') : t('review.plannedRecipe') }}
           </span>
           <h3 class="font-semibold text-slate-100 text-base">
-            {{ plan?.recipe?.title || plan?.freezer_item?.name || 'Scheduled Meal' }}
+            {{ plan?.recipe?.title || plan?.freezer_item?.name || t('review.scheduledMeal') }}
           </h3>
         </div>
         <span class="text-2xl">{{ plan?.is_freezer_meal ? '🧊' : '🍲' }}</span>
@@ -27,7 +27,7 @@
 
       <!-- Outcome Buttons -->
       <div class="space-y-2">
-        <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">How did this meal turn out?</label>
+        <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ t('review.question') }}</label>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <button
             v-for="opt in outcomes"
@@ -42,7 +42,7 @@
             ]"
           >
             <span class="text-xl">{{ opt.icon }}</span>
-            <span>{{ opt.label }}</span>
+            <span>{{ t(`review.outcomes.${opt.value}`) }}</span>
           </button>
         </div>
       </div>
@@ -50,7 +50,7 @@
       <!-- Cooked Depleting Ingredients checklist -->
       <div v-if="selectedOutcome === 'cooked' && plan?.recipe?.recipe_ingredients?.length" class="space-y-2">
         <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-          Depleted Ingredients (will set status to <span class="text-amber-400">out_of_stock</span> and queue for shopping list)
+          {{ t('review.depletedLabel') }}
         </label>
         <div class="max-h-36 overflow-y-auto space-y-1 pr-1">
           <label
@@ -75,8 +75,8 @@
       <!-- Cook Extra Portions counter -->
       <div v-if="selectedOutcome === 'cooked'" class="flex items-center justify-between p-3 rounded-xl bg-slate-800/40 border border-slate-800">
         <div>
-          <h4 class="text-sm font-medium text-slate-200">Freeze Extra Portions?</h4>
-          <p class="text-xs text-slate-400">Automatically adds leftovers to freezer stock</p>
+          <h4 class="text-sm font-medium text-slate-200">{{ t('review.freezeExtraQuestion') }}</h4>
+          <p class="text-xs text-slate-400">{{ t('review.freezeExtraHelp') }}</p>
         </div>
         <div class="flex items-center gap-3">
           <button
@@ -93,11 +93,11 @@
 
       <!-- Notes Input -->
       <div class="space-y-1">
-        <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Notes (Optional)</label>
+        <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ t('review.notesLabel') }}</label>
         <input
           v-model="notes"
           type="text"
-          placeholder="e.g. Baby loved it, added extra carrots"
+          :placeholder="t('review.notesPlaceholder')"
           class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
         />
       </div>
@@ -108,14 +108,14 @@
           @click="close"
           class="px-4 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 bg-slate-800/50"
         >
-          Cancel
+          {{ t('review.cancel') }}
         </button>
         <button
           @click="submit"
           :disabled="isSubmitting"
           class="px-5 py-2 rounded-xl text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20 disabled:opacity-50"
         >
-          {{ isSubmitting ? 'Submitting...' : 'Complete Review' }}
+          {{ isSubmitting ? t('review.submitting') : t('review.submit') }}
         </button>
       </div>
     </div>
@@ -124,8 +124,11 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { MealPlan } from '@/api/types'
 import { api } from '@/api/client'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   isOpen: boolean
@@ -141,11 +144,11 @@ const notes = ref('')
 const isSubmitting = ref(false)
 
 const outcomes = [
-  { value: 'cooked', label: 'Cooked Planned', icon: '🍳' },
-  { value: 'freezer', label: 'Ate Frozen', icon: '🧊' },
-  { value: 'takeout', label: 'Takeout / Delivery', icon: '🍕' },
-  { value: 'leftovers', label: 'Leftovers', icon: '🥡' },
-  { value: 'skipped', label: 'Skipped', icon: '⏭️' },
+  { value: 'cooked', icon: '🍳' },
+  { value: 'freezer', icon: '🧊' },
+  { value: 'takeout', icon: '🍕' },
+  { value: 'leftovers', icon: '🥡' },
+  { value: 'skipped', icon: '⏭️' },
 ] as const
 
 watch(() => props.plan, (newPlan) => {
