@@ -27,6 +27,19 @@ class StoreOut(StoreBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+# Store Staples
+class StoreStapleCreate(BaseModel):
+    store_id: int
+    item_name: str
+    category: str = "General"
+
+
+class StoreStapleOut(StoreStapleCreate):
+    id: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 # Ingredients
 class IngredientBase(BaseModel):
     name: str
@@ -154,3 +167,61 @@ class FreezerOut(BaseModel):
     date_frozen: date
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# Meal Plans
+class MealPlanCreate(BaseModel):
+    plan_date: date
+    meal_type: Literal["lunch", "dinner", "snack"]
+    recipe_id: int | None = None
+    freezer_item_id: int | None = None
+    is_freezer_meal: bool = False
+
+
+class MealPlanOut(BaseModel):
+    id: int
+    plan_date: date
+    meal_type: str
+    recipe_id: int | None = None
+    freezer_item_id: int | None = None
+    is_freezer_meal: bool
+    status: str
+    recipe: RecipeOut | None = None
+    freezer_item: FreezerOut | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# Grocery Items
+class GroceryItemCreate(BaseModel):
+    store_id: int
+    item_name: str
+    category: str = "Other"
+    source: Literal["recipe", "manual", "staple"] = "manual"
+    recipe_id: int | None = None
+
+
+class GroceryItemUpdate(BaseModel):
+    is_checked: bool | None = None
+    item_name: str | None = None
+    category: str | None = None
+    store_id: int | None = None
+
+
+class GroceryItemOut(BaseModel):
+    id: int
+    store_id: int
+    item_name: str
+    category: str
+    is_checked: bool
+    source: str
+    recipe_id: int | None = None
+    created_at: datetime
+    store: StoreOut | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class GenerateGroceryRequest(BaseModel):
+    start_date: date
+    end_date: date

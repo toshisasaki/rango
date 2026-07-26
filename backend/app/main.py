@@ -2,7 +2,17 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routers import freezer, ingredients, inventory, recipes, stores, tags
+from app.routers import (
+    freezer,
+    grocery,
+    ingredients,
+    inventory,
+    meal_plans,
+    recipes,
+    staples,
+    stores,
+    tags,
+)
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -24,6 +34,9 @@ app.include_router(tags.router, prefix=settings.API_V1_STR)
 app.include_router(recipes.router, prefix=settings.API_V1_STR)
 app.include_router(inventory.router, prefix=settings.API_V1_STR)
 app.include_router(freezer.router, prefix=settings.API_V1_STR)
+app.include_router(meal_plans.router, prefix=settings.API_V1_STR)
+app.include_router(staples.router, prefix=settings.API_V1_STR)
+app.include_router(grocery.router, prefix=settings.API_V1_STR)
 
 
 @app.get("/health")
