@@ -26,7 +26,18 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const errorText = await res.text()
-    throw new Error(`API Error ${res.status}: ${errorText}`)
+    let message = errorText || res.statusText
+    try {
+      const parsed = JSON.parse(errorText)
+      if (typeof parsed?.detail === 'string') {
+        message = parsed.detail
+      } else if (Array.isArray(parsed?.detail) && parsed.detail[0]?.msg) {
+        message = parsed.detail.map((d: { msg: string }) => d.msg).join('; ')
+      }
+    } catch {
+      // Keep raw text fallback
+    }
+    throw new Error(message || `API Error ${res.status}`)
   }
 
   if (res.status === 204) {
@@ -144,7 +155,8 @@ export const api = {
   updateGroceryItem: (id: number, data: Partial<GroceryItem>) =>
     request<GroceryItem>(`/grocery/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteGroceryItem: (id: number) => request<void>(`/grocery/${id}`, { method: 'DELETE' }),
-  clearCheckedGrocery: () => request<void>('/grocery/clear-checked', { method: 'DELETE' }),
+  clearCheckedGrocery: (restockPantry = false) =>
+    request<void>(`/grocery/clear-checked?restock_pantry=${restockPantry}`, { method: 'DELETE' }),
   generateGroceryList: (startDate: string, endDate: string) =>
     request<GroceryItem[]>('/grocery/generate', {
       method: 'POST',
