@@ -56,7 +56,7 @@ class Inventory(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     ingredient_id = Column(Integer, ForeignKey("ingredients.id", ondelete="CASCADE"), unique=True, nullable=False)
-    status = Column(String, nullable=False, default="in_stock")  # in_stock, running_low, out_of_stock
+    status = Column(String, nullable=False, default="in_stock", index=True)  # in_stock, running_low, out_of_stock
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
     ingredient = relationship("Ingredient", back_populates="inventory")
@@ -105,8 +105,8 @@ class RecipeIngredient(Base):
     __tablename__ = "recipe_ingredients"
 
     id = Column(Integer, primary_key=True, index=True)
-    recipe_id = Column(Integer, ForeignKey("recipes.id", ondelete="CASCADE"), nullable=False)
-    ingredient_id = Column(Integer, ForeignKey("ingredients.id", ondelete="CASCADE"), nullable=False)
+    recipe_id = Column(Integer, ForeignKey("recipes.id", ondelete="CASCADE"), nullable=False, index=True)
+    ingredient_id = Column(Integer, ForeignKey("ingredients.id", ondelete="CASCADE"), nullable=False, index=True)
     display_amount = Column(String, nullable=True)
 
     recipe = relationship("Recipe", back_populates="recipe_ingredients")
@@ -129,7 +129,7 @@ class MealPlan(Base):
     __tablename__ = "meal_plans"
 
     id = Column(Integer, primary_key=True, index=True)
-    plan_date = Column(Date, nullable=False)
+    plan_date = Column(Date, nullable=False, index=True)
     meal_type = Column(String, nullable=False)  # breakfast, lunch, dinner, snack
     target_audience = Column(String, nullable=False, default="all")  # all, adult, child, baby
     recipe_id = Column(Integer, ForeignKey("recipes.id", ondelete="SET NULL"), nullable=True)
@@ -163,10 +163,10 @@ class GroceryItem(Base):
     __tablename__ = "grocery_list"
 
     id = Column(Integer, primary_key=True, index=True)
-    store_id = Column(Integer, ForeignKey("stores.id", ondelete="CASCADE"), nullable=False)
+    store_id = Column(Integer, ForeignKey("stores.id", ondelete="CASCADE"), nullable=False, index=True)
     item_name = Column(String, nullable=False)
     category = Column(String, nullable=False, default="Other")
-    is_checked = Column(Boolean, default=False)
+    is_checked = Column(Boolean, default=False, index=True)
     source = Column(String, default="manual")  # recipe, manual, staple
     recipe_id = Column(Integer, ForeignKey("recipes.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(DateTime, server_default=func.now())
