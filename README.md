@@ -78,11 +78,46 @@ docker-compose up -d
 
 3. Access Rango at `http://<your-nas-ip>:8000`.
 
-### Reverse Proxy & ForwardAuth (Traefik / Authentik / Authelia)
+### Reverse Proxy & ForwardAuth (Nginx / Nginx Proxy Manager / Traefik / Authelia)
 
 Rango is designed to run behind a reverse proxy handling TLS termination and ForwardAuth.
 
-Example Traefik Docker labels:
+For comprehensive Nginx configuration (including Nginx Proxy Manager, Authelia/Authentik ForwardAuth, and PWA Cache-Control headers), see the [Nginx Reverse Proxy Guide](file:///C:/Users/ander/Documents/github/rango/docs/nginx-reverse-proxy.md).
+
+#### Nginx Server Block Example
+
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name rango.local.home;
+
+    ssl_certificate /etc/letsencrypt/live/rango.local.home/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/rango.local.home/privkey.pem;
+
+    client_max_body_size 20M;
+
+    location / {
+        proxy_pass http://rango:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+
+    # Disable caching for PWA service worker files
+    location ~* \.(sw\.js|registerSW\.js|manifest\.webmanifest)$ {
+        proxy_pass http://rango:8000;
+        proxy_set_header Host $http_host;
+        add_header Cache-Control "no-cache, no-store, must-revalidate";
+    }
+}
+```
+
+#### Traefik Docker Labels Example
 
 ```yaml
 labels:
