@@ -44,6 +44,11 @@ def update_store(store_id: int, store_in: StoreUpdate, db: Session = Depends(get
         raise HTTPException(status_code=404, detail="Store not found")
 
     data = store_in.model_dump(exclude_unset=True)
+    if "name" in data and data["name"] != store.name:
+        dup = db.query(Store).filter(Store.name == data["name"], Store.id != store_id).first()
+        if dup:
+            raise HTTPException(status_code=400, detail="Store with this name already exists")
+
     if data.get("is_default"):
         db.query(Store).filter(Store.id != store_id).update({Store.is_default: False})
 

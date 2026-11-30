@@ -1,12 +1,35 @@
-
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
-from app.models.models import Recipe, RecipeIngredient, Tag
+from app.models.models import Ingredient, Recipe, RecipeIngredient, Tag
 from app.schemas.schemas import RecipeCreate, RecipeOut, RecipeUpdate
 
 router = APIRouter(prefix="/recipes", tags=["recipes"])
+
+
+def _recipe_options():
+    return (
+        selectinload(Recipe.tags),
+        selectinload(Recipe.recipe_ingredients)
+        .joinedload(RecipeIngredient.ingredient)
+        .joinedload(Ingredient.default_store),
+    )
+
+
+def _validate_ingredient_ids(db: Session, ingredient_ids: list[int]) -> None:
+    if not ingredient_ids:
+        return
+    unique_ids = set(ingredient_ids)
+    found_ids = {
+        row.id for row in db.query(Ingredient.id).filter(Ingredient.id.in_(unique_ids)).all()
+    }
+    missing = unique_ids - found_ids
+    if missing:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Ingredient(s) not found: {sorted(missing)}",
+        )
 
 
 @router.get("", response_model=list[RecipeOut])
@@ -15,7 +38,7 @@ def get_recipes(
     search: str | None = None,
     db: Session = Depends(get_db),
 ):
-    query = db.query(Recipe)
+    query = db.query(Recipe).options(*_recipe_options())
     if tag_id:
         query = query.filter(Recipe.tags.any(Tag.id == tag_id))
     if search:
@@ -25,6 +48,8 @@ def get_recipes(
 
 @router.post("", response_model=RecipeOut, status_code=status.HTTP_201_CREATED)
 def create_recipe(recipe_in: RecipeCreate, db: Session = Depends(get_db)):
+    _validate_ingredient_ids(db, [i.ingredient_id for i in recipe_in.ingredients])
+
     recipe_data = recipe_in.model_dump(exclude={"tag_ids", "ingredients"})
     recipe = Recipe(**recipe_data)
 
@@ -44,13 +69,17 @@ def create_recipe(recipe_in: RecipeCreate, db: Session = Depends(get_db)):
         db.add(ri)
 
     db.commit()
-    db.refresh(recipe)
-    return recipe
+    return (
+        db.query(Recipe)
+        .options(*_recipe_options())
+        .filter(Recipe.id == recipe.id)
+        .first()
+    )
 
 
 @router.get("/{recipe_id}", response_model=RecipeOut)
 def get_recipe(recipe_id: int, db: Session = Depends(get_db)):
-    recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
+    recipe = db.query(Recipe).options(*_recipe_options()).filter(Recipe.id == recipe_id).first()
     if not recipe:
         raise HTTPException(status_code=404, detail="Recipe not found")
     return recipe
@@ -61,6 +90,9 @@ def update_recipe(recipe_id: int, recipe_in: RecipeUpdate, db: Session = Depends
     recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
     if not recipe:
         raise HTTPException(status_code=404, detail="Recipe not found")
+
+    if recipe_in.ingredients is not None:
+        _validate_ingredient_ids(db, [i.ingredient_id for i in recipe_in.ingredients])
 
     data = recipe_in.model_dump(exclude_unset=True, exclude={"tag_ids", "ingredients"})
     for key, value in data.items():
@@ -81,8 +113,12 @@ def update_recipe(recipe_id: int, recipe_in: RecipeUpdate, db: Session = Depends
             db.add(ri)
 
     db.commit()
-    db.refresh(recipe)
-    return recipe
+    return (
+        db.query(Recipe)
+        .options(*_recipe_options())
+        .filter(Recipe.id == recipe_id)
+        .first()
+    )
 
 
 @router.delete("/{recipe_id}", status_code=status.HTTP_204_NO_CONTENT)

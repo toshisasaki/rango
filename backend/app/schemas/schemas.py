@@ -1,12 +1,20 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+InventoryStatus = Literal["in_stock", "running_low", "out_of_stock"]
+MealType = Literal["breakfast", "lunch", "dinner", "snack"]
+TargetAudience = Literal["all", "adult", "child", "baby"]
+MemberType = Literal["adult", "child", "baby"]
+ReviewOutcome = Literal["cooked", "freezer", "takeout", "leftovers", "skipped"]
+GrocerySource = Literal["recipe", "manual", "staple"]
 
 
 # Stores
 class StoreBase(BaseModel):
-    name: str
+    name: NonEmptyStr
     icon: str = "🛒"
     is_default: bool = False
 
@@ -16,7 +24,7 @@ class StoreCreate(StoreBase):
 
 
 class StoreUpdate(BaseModel):
-    name: str | None = None
+    name: NonEmptyStr | None = None
     icon: str | None = None
     is_default: bool | None = None
 
@@ -30,8 +38,8 @@ class StoreOut(StoreBase):
 # Store Staples
 class StoreStapleCreate(BaseModel):
     store_id: int
-    item_name: str
-    category: str = "General"
+    item_name: NonEmptyStr
+    category: NonEmptyStr = "General"
 
 
 class StoreStapleOut(StoreStapleCreate):
@@ -42,8 +50,8 @@ class StoreStapleOut(StoreStapleCreate):
 
 # Ingredients
 class IngredientBase(BaseModel):
-    name: str
-    category: str = "Other"
+    name: NonEmptyStr
+    category: NonEmptyStr = "Other"
     default_store_id: int | None = None
 
 
@@ -52,8 +60,8 @@ class IngredientCreate(IngredientBase):
 
 
 class IngredientUpdate(BaseModel):
-    name: str | None = None
-    category: str | None = None
+    name: NonEmptyStr | None = None
+    category: NonEmptyStr | None = None
     default_store_id: int | None = None
 
 
@@ -66,7 +74,7 @@ class IngredientOut(IngredientBase):
 
 # Tags
 class TagBase(BaseModel):
-    name: str
+    name: NonEmptyStr
     is_category_tag: bool = False
 
 
@@ -97,10 +105,10 @@ class RecipeIngredientOut(BaseModel):
 
 # Recipes
 class RecipeBase(BaseModel):
-    title: str
+    title: NonEmptyStr
     description: str | None = None
-    prep_time_min: int = 0
-    cook_time_min: int = 0
+    prep_time_min: int = Field(default=0, ge=0)
+    cook_time_min: int = Field(default=0, ge=0)
     instructions: str | None = None
     image_path: str | None = None
 
@@ -111,10 +119,10 @@ class RecipeCreate(RecipeBase):
 
 
 class RecipeUpdate(BaseModel):
-    title: str | None = None
+    title: NonEmptyStr | None = None
     description: str | None = None
-    prep_time_min: int | None = None
-    cook_time_min: int | None = None
+    prep_time_min: int | None = Field(default=None, ge=0)
+    cook_time_min: int | None = Field(default=None, ge=0)
     instructions: str | None = None
     image_path: str | None = None
     tag_ids: list[int] | None = None
@@ -132,7 +140,16 @@ class RecipeOut(RecipeBase):
 
 # Inventory
 class InventoryUpdate(BaseModel):
-    status: Literal["in_stock", "running_low", "out_of_stock"]
+    status: InventoryStatus
+
+
+class BulkAuditItem(BaseModel):
+    ingredient_id: int
+    status: InventoryStatus
+
+
+class BulkAuditRequest(BaseModel):
+    items: list[BulkAuditItem]
 
 
 class InventoryOut(BaseModel):
@@ -147,15 +164,15 @@ class InventoryOut(BaseModel):
 
 # Freezer Inventory
 class FreezerCreate(BaseModel):
-    name: str
+    name: NonEmptyStr
     recipe_id: int | None = None
-    quantity: int = 1
+    quantity: int = Field(default=1, ge=1)
     date_frozen: date | None = None
 
 
 class FreezerUpdate(BaseModel):
-    name: str | None = None
-    quantity: int | None = None
+    name: NonEmptyStr | None = None
+    quantity: int | None = Field(default=None, ge=1)
     date_frozen: date | None = None
 
 
@@ -172,11 +189,17 @@ class FreezerOut(BaseModel):
 # Meal Plans
 class MealPlanCreate(BaseModel):
     plan_date: date
-    meal_type: str  # breakfast, lunch, dinner, snack
-    target_audience: Literal["all", "adult", "child", "baby"] = "all"
+    meal_type: MealType
+    target_audience: TargetAudience = "all"
     recipe_id: int | None = None
     freezer_item_id: int | None = None
     is_freezer_meal: bool = False
+
+    @model_validator(mode="after")
+    def check_meal_assignment(self):
+        if not self.is_freezer_meal and self.recipe_id is None and self.freezer_item_id is None:
+            raise ValueError("Either recipe_id, freezer_item_id, or is_freezer_meal must be set")
+        return self
 
 
 class MealPlanOut(BaseModel):
@@ -197,10 +220,10 @@ class MealPlanOut(BaseModel):
 # Meal Reviews
 class MealReviewCreate(BaseModel):
     meal_plan_id: int
-    outcome: Literal["cooked", "freezer", "takeout", "leftovers", "skipped"]
+    outcome: ReviewOutcome
     notes: str | None = None
     depleting_ingredient_ids: list[int] = []
-    extra_portions_frozen: int = 0
+    extra_portions_frozen: int = Field(default=0, ge=0)
 
 
 class MealReviewOut(BaseModel):
@@ -217,16 +240,16 @@ class MealReviewOut(BaseModel):
 # Grocery Items
 class GroceryItemCreate(BaseModel):
     store_id: int
-    item_name: str
-    category: str = "Other"
-    source: Literal["recipe", "manual", "staple"] = "manual"
+    item_name: NonEmptyStr
+    category: NonEmptyStr = "Other"
+    source: GrocerySource = "manual"
     recipe_id: int | None = None
 
 
 class GroceryItemUpdate(BaseModel):
     is_checked: bool | None = None
-    item_name: str | None = None
-    category: str | None = None
+    item_name: NonEmptyStr | None = None
+    category: NonEmptyStr | None = None
     store_id: int | None = None
 
 
@@ -248,12 +271,18 @@ class GenerateGroceryRequest(BaseModel):
     start_date: date
     end_date: date
 
+    @model_validator(mode="after")
+    def validate_date_range(self):
+        if self.end_date < self.start_date:
+            raise ValueError("end_date must be on or after start_date")
+        return self
+
 
 # Family Members
 class FamilyMemberBase(BaseModel):
-    name: str
-    member_type: Literal["adult", "child", "baby"] = "adult"
-    daily_meals_count: int = 3
+    name: NonEmptyStr
+    member_type: MemberType = "adult"
+    daily_meals_count: int = Field(default=3, ge=1, le=10)
     notes: str | None = None
 
 
@@ -262,9 +291,9 @@ class FamilyMemberCreate(FamilyMemberBase):
 
 
 class FamilyMemberUpdate(BaseModel):
-    name: str | None = None
-    member_type: Literal["adult", "child", "baby"] | None = None
-    daily_meals_count: int | None = None
+    name: NonEmptyStr | None = None
+    member_type: MemberType | None = None
+    daily_meals_count: int | None = Field(default=None, ge=1, le=10)
     notes: str | None = None
 
 
@@ -277,9 +306,9 @@ class FamilyMemberOut(FamilyMemberBase):
 # Daily Visitors / Guests
 class DailyVisitorBase(BaseModel):
     visit_date: date
-    adult_visitors: int = 0
-    child_visitors: int = 0
-    baby_visitors: int = 0
+    adult_visitors: int = Field(default=0, ge=0)
+    child_visitors: int = Field(default=0, ge=0)
+    baby_visitors: int = Field(default=0, ge=0)
     notes: str | None = None
 
 
@@ -288,9 +317,9 @@ class DailyVisitorCreate(DailyVisitorBase):
 
 
 class DailyVisitorUpdate(BaseModel):
-    adult_visitors: int | None = None
-    child_visitors: int | None = None
-    baby_visitors: int | None = None
+    adult_visitors: int | None = Field(default=None, ge=0)
+    child_visitors: int | None = Field(default=None, ge=0)
+    baby_visitors: int | None = Field(default=None, ge=0)
     notes: str | None = None
 
 

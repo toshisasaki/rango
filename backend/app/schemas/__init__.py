@@ -1,4 +1,6 @@
 from app.schemas.schemas import (
+    BulkAuditItem,
+    BulkAuditRequest,
     DailyVisitorCreate,
     DailyVisitorOut,
     DailyVisitorUpdate,
@@ -36,6 +38,8 @@ from app.schemas.schemas import (
 )
 
 __all__ = [
+    "BulkAuditItem",
+    "BulkAuditRequest",
     "StoreCreate",
     "StoreUpdate",
     "StoreOut",

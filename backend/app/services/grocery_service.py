@@ -1,80 +1,67 @@
 from datetime import date
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models.models import (
     GroceryItem,
     Ingredient,
-    Inventory,
     MealPlan,
     Recipe,
     RecipeIngredient,
-    Store,
 )
+from app.services.store_service import get_or_create_default_store
 
 
 def compile_grocery_list(db: Session, start_date: date, end_date: date) -> list[GroceryItem]:
-    # Find default store if available
-    default_store = db.query(Store).filter(Store.is_default == True).first()  # noqa: E712
-    if not default_store:
-        default_store = db.query(Store).first()
-    if not default_store:
-        # Create fallback store
-        default_store = Store(name="Supermarket", icon="🛒", is_default=True)
-        db.add(default_store)
-        db.flush()
+    default_store = get_or_create_default_store(db)
 
-    # Get meal plans in date range
+    # Eager-load planned recipes, recipe ingredients, ingredients, and inventory in one pass
     plans = (
         db.query(MealPlan)
+        .options(
+            joinedload(MealPlan.recipe)
+            .selectinload(Recipe.recipe_ingredients)
+            .joinedload(RecipeIngredient.ingredient)
+            .joinedload(Ingredient.inventory)
+        )
         .filter(
             MealPlan.plan_date >= start_date,
             MealPlan.plan_date <= end_date,
             MealPlan.recipe_id.isnot(None),
-            MealPlan.is_freezer_meal == False,  # noqa: E712
+            MealPlan.is_freezer_meal.is_(False),
+            MealPlan.status == "planned",
         )
         .all()
     )
 
-    added_items = []
+    # Preload unchecked grocery items into a set to avoid N+1 queries and autoflush=False duplicates
+    existing_keys: set[tuple[int, str]] = {
+        (row.store_id, row.item_name.strip().lower())
+        for row in db.query(GroceryItem.store_id, GroceryItem.item_name)
+        .filter(GroceryItem.is_checked.is_(False))
+        .all()
+    }
+
+    added_items: list[GroceryItem] = []
 
     for plan in plans:
-        recipe = db.query(Recipe).filter(Recipe.id == plan.recipe_id).first()
+        recipe = plan.recipe
         if not recipe:
             continue
 
-        recipe_ings = (
-            db.query(RecipeIngredient)
-            .filter(RecipeIngredient.recipe_id == recipe.id)
-            .all()
-        )
-
-        for ri in recipe_ings:
-            ing = db.query(Ingredient).filter(Ingredient.id == ri.ingredient_id).first()
+        for ri in recipe.recipe_ingredients:
+            ing = ri.ingredient
             if not ing:
                 continue
 
-            # Check inventory status
-            inv = db.query(Inventory).filter(Inventory.ingredient_id == ing.id).first()
-            if inv and inv.status == "in_stock":
-                # Exclude in_stock items
+            # Exclude ingredients currently marked in_stock
+            if ing.inventory and ing.inventory.status == "in_stock":
                 continue
 
-            # Determine store
             target_store_id = ing.default_store_id if ing.default_store_id else default_store.id
+            dedup_key = (target_store_id, ing.name.strip().lower())
 
-            # Check if item already exists on active grocery list
-            existing = (
-                db.query(GroceryItem)
-                .filter(
-                    GroceryItem.store_id == target_store_id,
-                    GroceryItem.item_name == ing.name,
-                    GroceryItem.is_checked == False,  # noqa: E712
-                )
-                .first()
-            )
-
-            if not existing:
+            if dedup_key not in existing_keys:
                 item = GroceryItem(
                     store_id=target_store_id,
                     item_name=ing.name,
@@ -84,7 +71,10 @@ def compile_grocery_list(db: Session, start_date: date, end_date: date) -> list[
                     recipe_id=recipe.id,
                 )
                 db.add(item)
+                existing_keys.add(dedup_key)
                 added_items.append(item)
 
     db.commit()
+    for item in added_items:
+        db.refresh(item)
     return added_items

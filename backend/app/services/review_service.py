@@ -1,7 +1,7 @@
 import datetime
 
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models.models import (
     FreezerInventory,
@@ -10,52 +10,53 @@ from app.models.models import (
     Inventory,
     MealPlan,
     MealReview,
-    Store,
 )
 from app.schemas.schemas import MealReviewCreate
+from app.services.store_service import get_or_create_default_store
 
 
 def process_meal_review(db: Session, review_in: MealReviewCreate) -> MealReview:
-    meal_plan = db.query(MealPlan).filter(MealPlan.id == review_in.meal_plan_id).first()
+    meal_plan = (
+        db.query(MealPlan)
+        .options(joinedload(MealPlan.recipe), joinedload(MealPlan.freezer_item))
+        .filter(MealPlan.id == review_in.meal_plan_id)
+        .first()
+    )
     if not meal_plan:
         raise HTTPException(status_code=404, detail="Meal plan not found")
 
-    # Find fallback default store
-    default_store = db.query(Store).filter(Store.is_default == True).first()  # noqa: E712
-    if not default_store:
-        default_store = db.query(Store).first()
-    if not default_store:
-        default_store = Store(name="Supermarket", icon="🛒", is_default=True)
-        db.add(default_store)
-        db.flush()
+    if meal_plan.status == "reviewed":
+        raise HTTPException(status_code=409, detail="Meal plan has already been reviewed")
 
     # 1. Handle Cooked outcome
-    if review_in.outcome == "cooked":
-        for ing_id in review_in.depleting_ingredient_ids:
-            ing = db.query(Ingredient).filter(Ingredient.id == ing_id).first()
-            if not ing:
-                continue
+    if review_in.outcome == "cooked" and review_in.depleting_ingredient_ids:
+        default_store = get_or_create_default_store(db)
+        unique_ing_ids = list(dict.fromkeys(review_in.depleting_ingredient_ids))
 
-            inv = db.query(Inventory).filter(Inventory.ingredient_id == ing_id).first()
-            if inv:
-                inv.status = "out_of_stock"
+        ingredients = (
+            db.query(Ingredient)
+            .options(joinedload(Ingredient.inventory))
+            .filter(Ingredient.id.in_(unique_ing_ids))
+            .all()
+        )
+
+        existing_keys: set[tuple[int, str]] = {
+            (row.store_id, row.item_name.strip().lower())
+            for row in db.query(GroceryItem.store_id, GroceryItem.item_name)
+            .filter(GroceryItem.is_checked.is_(False))
+            .all()
+        }
+
+        for ing in ingredients:
+            if ing.inventory:
+                ing.inventory.status = "out_of_stock"
             else:
-                inv = Inventory(ingredient_id=ing_id, status="out_of_stock")
-                db.add(inv)
+                db.add(Inventory(ingredient_id=ing.id, status="out_of_stock"))
 
             target_store_id = ing.default_store_id if ing.default_store_id else default_store.id
+            dedup_key = (target_store_id, ing.name.strip().lower())
 
-            existing_grocery = (
-                db.query(GroceryItem)
-                .filter(
-                    GroceryItem.store_id == target_store_id,
-                    GroceryItem.item_name == ing.name,
-                    GroceryItem.is_checked == False,  # noqa: E712
-                )
-                .first()
-            )
-
-            if not existing_grocery:
+            if dedup_key not in existing_keys:
                 grocery_item = GroceryItem(
                     store_id=target_store_id,
                     item_name=ing.name,
@@ -65,6 +66,7 @@ def process_meal_review(db: Session, review_in: MealReviewCreate) -> MealReview:
                     recipe_id=meal_plan.recipe_id,
                 )
                 db.add(grocery_item)
+                existing_keys.add(dedup_key)
 
     # 2. Handle Freezer meal outcome (decrement count)
     elif review_in.outcome == "freezer":
@@ -96,6 +98,7 @@ def process_meal_review(db: Session, review_in: MealReviewCreate) -> MealReview:
 
         if existing_freezer:
             existing_freezer.quantity += review_in.extra_portions_frozen
+            existing_freezer.date_frozen = datetime.date.today()
         else:
             new_freezer = FreezerInventory(
                 name=item_name,

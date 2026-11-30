@@ -74,3 +74,11 @@ def test_meal_review_freezer_decrement(client):
     # Verify freezer count decremented to 1
     fz_check = client.get("/api/freezer")
     assert fz_check.json()[0]["quantity"] == 1
+
+    # Re-reviewing the same meal plan must fail with 409 Conflict and not decrement again
+    dup_res = client.post(
+        "/api/reviews",
+        json={"meal_plan_id": plan["id"], "outcome": "freezer"},
+    )
+    assert dup_res.status_code == 409
+    assert client.get("/api/freezer").json()[0]["quantity"] == 1

@@ -31,3 +31,26 @@ def test_meal_plan_creation_and_query(client):
     updated = upsert_res.json()
     assert updated["id"] == plan["id"]
     assert updated["is_freezer_meal"] is True
+
+
+def test_meal_plan_validation_rejects_invalid_inputs(client):
+    # Invalid meal_type
+    res = client.post(
+        "/api/meal-plans",
+        json={"plan_date": "2026-07-28", "meal_type": "midnight", "is_freezer_meal": True},
+    )
+    assert res.status_code == 422
+
+    # Empty non-freezer assignment
+    res2 = client.post(
+        "/api/meal-plans",
+        json={"plan_date": "2026-07-28", "meal_type": "lunch"},
+    )
+    assert res2.status_code == 422
+
+    # Non-existent recipe_id
+    res3 = client.post(
+        "/api/meal-plans",
+        json={"plan_date": "2026-07-28", "meal_type": "lunch", "recipe_id": 99999},
+    )
+    assert res3.status_code == 404

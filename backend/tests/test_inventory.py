@@ -19,3 +19,17 @@ def test_inventory_status_and_bulk_audit(client):
     inv_low = client.get("/api/inventory?status=running_low")
     assert len(inv_low.json()) == 1
     assert inv_low.json()[0]["ingredient_id"] == ing1["id"]
+
+    # Reject invalid status in bulk audit
+    bad_status = client.post(
+        "/api/inventory/bulk-audit",
+        json={"items": [{"ingredient_id": ing1["id"], "status": "bogus"}]},
+    )
+    assert bad_status.status_code == 422
+
+    # Reject unknown ingredient_id in bulk audit
+    missing_ing = client.post(
+        "/api/inventory/bulk-audit",
+        json={"items": [{"ingredient_id": 99999, "status": "in_stock"}]},
+    )
+    assert missing_ing.status_code == 404

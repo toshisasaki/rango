@@ -1,13 +1,24 @@
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
-from app.models.models import MealPlan
+from app.models.models import FreezerInventory, Ingredient, MealPlan, Recipe, RecipeIngredient
 from app.schemas.schemas import MealPlanCreate, MealPlanOut
 
 router = APIRouter(prefix="/meal-plans", tags=["meal-plans"])
+
+
+def _meal_plan_options():
+    return (
+        joinedload(MealPlan.freezer_item),
+        joinedload(MealPlan.recipe).selectinload(Recipe.tags),
+        joinedload(MealPlan.recipe)
+        .selectinload(Recipe.recipe_ingredients)
+        .joinedload(RecipeIngredient.ingredient)
+        .joinedload(Ingredient.default_store),
+    )
 
 
 @router.get("", response_model=list[MealPlanOut])
@@ -16,7 +27,7 @@ def get_meal_plans(
     end_date: date | None = None,
     db: Session = Depends(get_db),
 ):
-    query = db.query(MealPlan)
+    query = db.query(MealPlan).options(*_meal_plan_options())
     if start_date:
         query = query.filter(MealPlan.plan_date >= start_date)
     if end_date:
@@ -26,6 +37,17 @@ def get_meal_plans(
 
 @router.post("", response_model=MealPlanOut, status_code=status.HTTP_201_CREATED)
 def create_or_update_meal_plan(plan_in: MealPlanCreate, db: Session = Depends(get_db)):
+    if plan_in.recipe_id is not None:
+        if not db.query(Recipe.id).filter(Recipe.id == plan_in.recipe_id).first():
+            raise HTTPException(status_code=404, detail="Recipe not found")
+    if plan_in.freezer_item_id is not None:
+        if (
+            not db.query(FreezerInventory.id)
+            .filter(FreezerInventory.id == plan_in.freezer_item_id)
+            .first()
+        ):
+            raise HTTPException(status_code=404, detail="Freezer item not found")
+
     existing = (
         db.query(MealPlan)
         .filter(
@@ -42,14 +64,14 @@ def create_or_update_meal_plan(plan_in: MealPlanCreate, db: Session = Depends(ge
         existing.is_freezer_meal = plan_in.is_freezer_meal
         existing.status = "planned"
         db.commit()
-        db.refresh(existing)
-        return existing
+        target_id = existing.id
     else:
         new_plan = MealPlan(**plan_in.model_dump())
         db.add(new_plan)
         db.commit()
-        db.refresh(new_plan)
-        return new_plan
+        target_id = new_plan.id
+
+    return db.query(MealPlan).options(*_meal_plan_options()).filter(MealPlan.id == target_id).first()
 
 
 @router.delete("/{plan_id}", status_code=status.HTTP_204_NO_CONTENT)
