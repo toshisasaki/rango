@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   rango:
     build:
@@ -12,6 +10,8 @@ services:
     environment:
       - DATABASE_URL=sqlite:////data/rango.db
       - PROJECT_NAME=Rango Meal & Grocery Planner
+      # Optional: comma-separated list of allowed CORS origins when accessing API cross-origin
+      # - CORS_ORIGINS=https://rango.local.home
     volumes:
       - ./data:/data
     healthcheck:

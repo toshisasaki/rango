@@ -9,8 +9,11 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & .\.venv\Scripts\pytest.exe
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "=== 2. Checking Frontend (Vitest & Build) ===" -ForegroundColor Cyan
+Write-Host "=== 2. Checking Frontend (ESLint, Vitest & Build) ===" -ForegroundColor Cyan
 Set-Location "$PSScriptRoot\..\frontend"
+npm run lint
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
 npm run test
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

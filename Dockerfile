@@ -27,7 +27,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     sqlite3 \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy backend requirements and install
+# Install production Python dependencies only
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
@@ -39,12 +39,16 @@ COPY backend/alembic.ini ./
 # Copy built frontend assets to static mount
 COPY --from=frontend-builder /app/frontend/dist ./static
 
-# Create data directory for NAS volume persistence
-RUN mkdir -p /data
+# Create non-root user and data directory for NAS volume persistence
+RUN useradd --create-home --uid 1000 --shell /usr/sbin/nologin rango \
+    && mkdir -p /data \
+    && chown -R rango:rango /app /data
+
+USER rango
 
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
   CMD curl -f http://localhost:8000/health || exit 1
 
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]

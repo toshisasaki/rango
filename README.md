@@ -24,7 +24,13 @@ Rango is a self-hosted, offline-first Web Application & PWA designed for contain
 ### Verification Script
 Run the automated test runner and linter before committing:
 
+```bash
+# Linux / macOS
+./scripts/check.sh
+```
+
 ```powershell
+# Windows
 powershell -ExecutionPolicy Bypass -File .\scripts\check.ps1
 ```
 
@@ -35,7 +41,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\check.ps1
 cd backend
 python -m venv .venv
 source .venv/bin/activate # or .venv\Scripts\Activate.ps1 on Windows
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 alembic upgrade head
 uvicorn app.main:app --reload
 
@@ -54,8 +60,6 @@ npm run dev
 1. Create a `docker-compose.yml` on your NAS:
 
 ```yaml
-version: '3.8'
-
 services:
   rango:
     image: rango:latest
@@ -66,6 +70,8 @@ services:
       - "8000:8000"
     environment:
       - DATABASE_URL=sqlite:////data/rango.db
+      # Optional: comma-separated list of allowed CORS origins
+      # - CORS_ORIGINS=https://rango.local.home
     volumes:
       - ./data:/data
 ```
@@ -73,7 +79,7 @@ services:
 2. Start the container:
 
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
 3. Access Rango at `http://<your-nas-ip>:8000`.
@@ -82,7 +88,7 @@ docker-compose up -d
 
 Rango is designed to run behind a reverse proxy handling TLS termination and ForwardAuth.
 
-For comprehensive Nginx configuration (including Nginx Proxy Manager, Authelia/Authentik ForwardAuth, and PWA Cache-Control headers), see the [Nginx Reverse Proxy Guide](file:///C:/Users/ander/Documents/github/rango/docs/nginx-reverse-proxy.md).
+For comprehensive Nginx configuration (including Nginx Proxy Manager, Authelia/Authentik ForwardAuth, and PWA Cache-Control headers), see the [Nginx Reverse Proxy Guide](./docs/nginx-reverse-proxy.md).
 
 #### Nginx Server Block Example
 
