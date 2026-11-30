@@ -3,26 +3,27 @@
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold text-slate-100 flex items-center gap-2">
-          <span>🥫</span> {{ t('pantry.title') }}
+        <h1 class="text-2xl font-bold text-slate-100 flex items-center gap-2.5">
+          <Package class="w-6 h-6 text-emerald-400" />
+          <span>{{ t('pantry.title') }}</span>
         </h1>
-        <p class="text-slate-400 text-sm">{{ t('pantry.subtitle') }}</p>
+        <p class="text-slate-400 text-sm mt-0.5">{{ t('pantry.subtitle') }}</p>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button
-          @click="openAddIngredientModal"
-          class="flex items-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm rounded-xl shadow-lg shadow-emerald-500/20"
-        >
-          <span>➕</span> {{ t('pantry.newIngredient') }}
-        </button>
-      </div>
+      <button
+        type="button"
+        @click="openModal()"
+        class="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm rounded-xl shadow-lg shadow-emerald-500/20 transition-colors self-start"
+      >
+        <Plus class="w-4 h-4" />
+        <span>{{ t('pantry.newIngredient') }}</span>
+      </button>
     </div>
 
     <!-- Search & Filter Bar -->
     <div class="flex flex-col sm:flex-row gap-3">
       <div class="relative flex-1">
-        <span class="absolute left-3 top-2.5 text-slate-500">🔍</span>
+        <Search class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
         <input
           v-model="search"
           type="text"
@@ -31,16 +32,17 @@
         />
       </div>
 
-      <div class="flex items-center gap-2 overflow-x-auto">
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
         <button
           v-for="st in ['all', 'out_of_stock', 'running_low', 'in_stock']"
           :key="st"
+          type="button"
           @click="statusFilter = st"
           class="px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider border transition-all whitespace-nowrap"
           :class="[
             statusFilter === st
               ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-              : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
+              : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200',
           ]"
         >
           {{ t(`pantry.filters.${st}`) }}
@@ -48,86 +50,243 @@
       </div>
     </div>
 
-    <!-- Inventory Cards / Audit Checklist -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+    <!-- Loading / Empty -->
+    <div v-if="isLoading" class="text-center py-12 text-slate-400 text-sm">
+      {{ t('common.loading') }}
+    </div>
+
+    <div
+      v-else-if="filteredInventory.length === 0"
+      class="text-center py-12 bg-slate-900/50 rounded-2xl border border-slate-800 space-y-2"
+    >
+      <Package class="w-10 h-10 text-slate-600 mx-auto" />
+      <p class="text-slate-400 text-sm">{{ t('pantry.emptyState') }}</p>
+    </div>
+
+    <!-- Inventory Cards -->
+    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
       <div
         v-for="item in filteredInventory"
         :key="item.id"
         class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between space-y-3 shadow-sm hover:border-slate-700 transition-all"
       >
-        <div class="flex items-start justify-between">
-          <div>
-            <h3 class="font-bold text-slate-100 text-base">{{ item.ingredient?.name }}</h3>
-            <span class="text-xs text-slate-400">{{ item.ingredient?.category }}</span>
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h3 class="font-bold text-slate-100 text-base truncate">{{ item.ingredient?.name }}</h3>
+            <div class="flex flex-wrap items-center gap-1.5 mt-1">
+              <span class="text-xs text-slate-400">
+                {{ getCategoryLabel(item.ingredient?.category, t) }}
+              </span>
+              <span
+                v-if="item.ingredient?.default_store"
+                class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700"
+              >
+                <StoreIcon class="w-3 h-3 text-emerald-400" />
+                {{ item.ingredient.default_store.name }}
+              </span>
+            </div>
           </div>
 
-          <div class="flex items-center gap-2">
-            <!-- Status badge -->
+          <div class="flex items-center gap-1 shrink-0">
             <span
-              class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider border"
+              class="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border"
               :class="statusBadgeClass(item.status)"
             >
               {{ t(`pantry.statusBtns.${item.status}`) }}
             </span>
 
-            <!-- Delete ingredient button -->
             <button
-              @click="deleteItem(item)"
-              class="p-1 text-slate-400 hover:text-rose-400 text-xs transition-colors"
-              title="Excluir da despensa"
+              type="button"
+              @click="openModal(item)"
+              class="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition-colors"
+              :aria-label="t('pantry.editLabel')"
+              :title="t('pantry.editLabel')"
             >
-              🗑️
+              <Pencil class="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              type="button"
+              @click="confirmDeleteTarget = item"
+              class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors"
+              :aria-label="t('pantry.deleteLabel')"
+              :title="t('pantry.deleteLabel')"
+            >
+              <Trash2 class="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
 
         <!-- Rapid Toggle Status Button Row -->
-        <div class="grid grid-cols-3 gap-1 pt-2 border-t border-slate-800">
+        <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-800">
           <button
+            type="button"
             @click="setStatus(item, 'in_stock')"
             class="py-1.5 rounded-lg text-[11px] font-semibold transition-all border"
-            :class="item.status === 'in_stock' ? 'bg-emerald-500/30 text-emerald-300 border-emerald-500' : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-800'"
+            :class="
+              item.status === 'in_stock'
+                ? 'bg-emerald-500/25 text-emerald-300 border-emerald-500'
+                : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-800'
+            "
           >
             {{ t('pantry.statusBtns.in_stock') }}
           </button>
           <button
+            type="button"
             @click="setStatus(item, 'running_low')"
             class="py-1.5 rounded-lg text-[11px] font-semibold transition-all border"
-            :class="item.status === 'running_low' ? 'bg-amber-500/30 text-amber-300 border-amber-500' : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-800'"
+            :class="
+              item.status === 'running_low'
+                ? 'bg-amber-500/25 text-amber-300 border-amber-500'
+                : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-800'
+            "
           >
             {{ t('pantry.statusBtns.running_low') }}
           </button>
           <button
+            type="button"
             @click="setStatus(item, 'out_of_stock')"
             class="py-1.5 rounded-lg text-[11px] font-semibold transition-all border"
-            :class="item.status === 'out_of_stock' ? 'bg-rose-500/30 text-rose-300 border-rose-500' : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-800'"
+            :class="
+              item.status === 'out_of_stock'
+                ? 'bg-rose-500/25 text-rose-300 border-rose-500'
+                : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-800'
+            "
           >
             {{ t('pantry.statusBtns.out_of_stock') }}
           </button>
         </div>
       </div>
     </div>
+
+    <!-- Add / Edit Ingredient Modal -->
+    <BaseModal
+      :is-open="isModalOpen"
+      :title="editingIngredientId ? t('pantry.editIngredient') : t('pantry.newIngredient')"
+      @close="isModalOpen = false"
+    >
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+            {{ t('pantry.ingredientName') }}
+          </label>
+          <input
+            v-model="form.name"
+            type="text"
+            :placeholder="t('pantry.ingredientNamePlaceholder')"
+            @keyup.enter="saveIngredient"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+            {{ t('pantry.ingredientCategory') }}
+          </label>
+          <select
+            v-model="form.category"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+          >
+            <option v-for="cat in GROCERY_CATEGORIES" :key="cat.value" :value="cat.value">
+              {{ t(`grocery.categories.${cat.key}`) }}
+            </option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+            {{ t('pantry.defaultStore') }}
+          </label>
+          <select
+            v-model="form.default_store_id"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+          >
+            <option :value="null">{{ t('pantry.noDefaultStore') }}</option>
+            <option v-for="store in catalog.stores" :key="store.id" :value="store.id">
+              {{ store.name }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <template #footer>
+        <button
+          type="button"
+          @click="isModalOpen = false"
+          class="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700"
+        >
+          {{ t('common.cancel') }}
+        </button>
+        <button
+          type="button"
+          @click="saveIngredient"
+          :disabled="isSaving"
+          class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 disabled:opacity-50"
+        >
+          {{ t('common.save') }}
+        </button>
+      </template>
+    </BaseModal>
+
+    <!-- Delete Confirmation -->
+    <ConfirmDialog
+      :is-open="Boolean(confirmDeleteTarget)"
+      :title="t('common.confirmDeleteTitle')"
+      :message="t('pantry.deleteConfirm', { name: confirmDeleteTarget?.ingredient?.name || '' })"
+      :confirm-label="t('common.delete')"
+      danger
+      @cancel="confirmDeleteTarget = null"
+      @confirm="executeDelete"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Package, Pencil, Plus, Search, Store as StoreIcon, Trash2 } from 'lucide-vue-next'
 import type { InventoryItem } from '@/api/types'
 import { api } from '@/api/client'
+import BaseModal from '@/components/BaseModal.vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import { useToast } from '@/composables/useToast'
+import { useCatalogStore } from '@/stores/catalogStore'
+import { GROCERY_CATEGORIES, getCategoryLabel } from '@/utils/categories'
 
 const { t } = useI18n()
+const toast = useToast()
+const catalog = useCatalogStore()
 
 const inventory = ref<InventoryItem[]>([])
 const search = ref('')
 const statusFilter = ref('all')
+const isLoading = ref(false)
+const isSaving = ref(false)
+
+const isModalOpen = ref(false)
+const editingIngredientId = ref<number | null>(null)
+const form = ref<{ name: string; category: string; default_store_id: number | null }>({
+  name: '',
+  category: 'Dry Goods & Pantry',
+  default_store_id: null,
+})
+
+const confirmDeleteTarget = ref<InventoryItem | null>(null)
 
 onMounted(async () => {
   await loadData()
 })
 
 async function loadData() {
-  inventory.value = await api.getInventory()
+  isLoading.value = true
+  try {
+    const [inv] = await Promise.all([api.getInventory(), catalog.fetchStores()])
+    inventory.value = inv
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : t('common.errorGeneric'))
+  } finally {
+    isLoading.value = false
+  }
 }
 
 const filteredInventory = computed(() => {
@@ -138,8 +297,10 @@ const filteredInventory = computed(() => {
   }
 
   return inventory.value
-    .filter(item => {
-      const nameMatch = !search.value || item.ingredient?.name.toLowerCase().includes(search.value.toLowerCase())
+    .filter((item) => {
+      const nameMatch =
+        !search.value ||
+        item.ingredient?.name.toLowerCase().includes(search.value.toLowerCase())
       const statusMatch = statusFilter.value === 'all' || item.status === statusFilter.value
       return nameMatch && statusMatch
     })
@@ -164,25 +325,77 @@ function statusBadgeClass(status: string) {
   }
 }
 
-async function setStatus(item: InventoryItem, newStatus: 'in_stock' | 'running_low' | 'out_of_stock') {
+async function setStatus(
+  item: InventoryItem,
+  newStatus: 'in_stock' | 'running_low' | 'out_of_stock',
+) {
+  const prevStatus = item.status
   item.status = newStatus
-  await api.updateInventoryStatus(item.id, newStatus)
-}
-
-async function deleteItem(item: InventoryItem) {
-  if (!item.ingredient) return
-  if (confirm(t('pantry.deleteConfirm', { name: item.ingredient.name }))) {
-    await api.deleteIngredient(item.ingredient_id)
-    await loadData()
+  try {
+    await api.updateInventoryStatus(item.id, newStatus)
+  } catch (err) {
+    item.status = prevStatus
+    toast.error(err instanceof Error ? err.message : t('common.errorGeneric'))
   }
 }
 
-async function openAddIngredientModal() {
-  const name = prompt(t('pantry.newIngredientNamePrompt'))
-  if (name && name.trim()) {
-    const category = prompt(t('pantry.newIngredientCategoryPrompt'), 'Mercearia') || 'Mercearia'
-    await api.createIngredient({ name: name.trim(), category })
-    await loadData()
+function openModal(item?: InventoryItem) {
+  if (item?.ingredient) {
+    editingIngredientId.value = item.ingredient.id
+    const knownCategory = GROCERY_CATEGORIES.some((c) => c.value === item.ingredient?.category)
+    form.value = {
+      name: item.ingredient.name,
+      category: knownCategory ? item.ingredient.category : 'Other',
+      default_store_id: item.ingredient.default_store_id ?? null,
+    }
+  } else {
+    editingIngredientId.value = null
+    form.value = {
+      name: '',
+      category: 'Dry Goods & Pantry',
+      default_store_id: null,
+    }
+  }
+  isModalOpen.value = true
+}
+
+async function saveIngredient() {
+  if (!form.value.name.trim()) {
+    toast.error(t('pantry.ingredientNamePlaceholder'))
+    return
+  }
+  isSaving.value = true
+  try {
+    const payload = {
+      name: form.value.name.trim(),
+      category: form.value.category,
+      default_store_id: form.value.default_store_id,
+    }
+    if (editingIngredientId.value) {
+      await api.updateIngredient(editingIngredientId.value, payload)
+    } else {
+      await api.createIngredient(payload)
+    }
+    toast.success(t('pantry.ingredientSaved'))
+    isModalOpen.value = false
+    await Promise.all([loadData(), catalog.fetchIngredients(true)])
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : t('common.errorGeneric'))
+  } finally {
+    isSaving.value = false
+  }
+}
+
+async function executeDelete() {
+  const target = confirmDeleteTarget.value
+  if (!target) return
+  confirmDeleteTarget.value = null
+  try {
+    await api.deleteIngredient(target.ingredient_id)
+    toast.success(t('pantry.ingredientDeleted'))
+    await Promise.all([loadData(), catalog.fetchIngredients(true)])
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : t('common.errorGeneric'))
   }
 }
 </script>
