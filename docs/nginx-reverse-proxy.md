@@ -33,7 +33,7 @@ server {
     listen [::]:80;
     server_name rango.example.com;
 
-    return 310 https://$host$request_uri;
+    return 301 https://$host$request_uri;
 }
 
 # HTTPS Server Block
@@ -81,7 +81,7 @@ server {
     }
 
     # PWA Service Worker & Manifest (MUST NOT be cached aggressively)
-    location ~* \.(sw\.js|registerSW\.js|manifest\.webmanifest)$ {
+    location ~* /(sw\.js|registerSW\.js|manifest\.webmanifest)$ {
         proxy_pass http://rango_app;
         proxy_set_header Host $http_host;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -134,7 +134,7 @@ proxy_set_header X-Forwarded-Host $host;
 proxy_set_header X-Forwarded-Port $server_port;
 
 # Prevent PWA Service Worker caching stale versions
-location ~* \.(sw\.js|registerSW\.js|manifest\.webmanifest)$ {
+location ~* /(sw\.js|registerSW\.js|manifest\.webmanifest)$ {
     proxy_pass http://rango:8000;
     proxy_set_header Host $http_host;
     proxy_set_header X-Forwarded-Proto $scheme;
@@ -175,6 +175,7 @@ server {
 
     location / {
         # Enforce Authelia ForwardAuth
+        set $target_url $scheme://$http_host$request_uri;
         auth_request /authelia;
         auth_request_set $user $upstream_http_remote_user;
         auth_request_set $groups $upstream_http_remote_groups;
@@ -234,8 +235,6 @@ server {
 If you want to run Nginx as a sidecar container alongside Rango in `docker-compose.yml`:
 
 ```yaml
-version: '3.8'
-
 services:
   rango:
     image: rango:latest
@@ -248,6 +247,8 @@ services:
       - "8000"
     environment:
       - DATABASE_URL=sqlite:////data/rango.db
+      # Optional: only needed if accessing the API from a different origin
+      # - CORS_ORIGINS=https://rango.example.com
     volumes:
       - ./data:/data
 
@@ -265,13 +266,16 @@ services:
       - rango
 ```
 
+> **Note on volume permissions:** The Rango container runs as non-root user `rango` (UID `1000`). Ensure `./data` is writable by UID `1000` (`chown 1000:1000 ./data`).
+
 ---
 
 ## 🔍 Troubleshooting & Common Issues
 
 | Issue | Cause | Solution |
 | :--- | :--- | :--- |
-| **PWA updates not applying** | Nginx cached `sw.js` or `manifest.webmanifest`. | Ensure `Cache-Control "no-cache, no-store, must-revalidate"` location block is configured for `.sw.js` and `.webmanifest`. |
+| **PWA updates not applying** | Nginx cached `sw.js` or `manifest.webmanifest`. | Ensure `Cache-Control "no-cache, no-store, must-revalidate"` location block matches `/(sw\.js|registerSW\.js|manifest\.webmanifest)$`. |
 | **HTTPS Redirection Loop** | `X-Forwarded-Proto` header is missing or improperly overridden. | Verify `proxy_set_header X-Forwarded-Proto $scheme;` is set in Nginx. |
 | **502 Bad Gateway** | Nginx cannot resolve container name or port 8000 is closed. | Check `docker ps` to verify Rango container is healthy and port 8000 is listening. |
 | **413 Request Entity Too Large** | Recipe payloads or uploaded assets exceed default 1MB limit. | Add `client_max_body_size 20M;` to your Nginx `server` or `location` block. |
+| **SQLite permission denied on `/data`** | Host `./data` directory is owned by `root` while container runs as UID `1000`. | Run `chown -R 1000:1000 ./data` on the host before starting the container. |
