@@ -17,121 +17,124 @@ You are an expert full-stack developer tasked with building a self-hosted, offli
 ---
 
 ## Technical Stack Requirements
-- Backend: Python (FastAPI) or Node.js (TypeScript / Fastify / Express)
-- Database: SQLite3 with WAL mode enabled (use ORM like SQLAlchemy/Alembic or Prisma)
-- Frontend: Modern SPA/PWA (React or Vue with Tailwind CSS, Vite, and Workbox)
-- Containerization: Dockerfile + docker-compose.yml
+- Backend: Python (FastAPI + Pydantic v2 + SQLAlchemy 2 + Alembic)
+- Database: SQLite3 with WAL mode, `PRAGMA foreign_keys=ON`, `synchronous=NORMAL`, and `busy_timeout=5000`
+- Frontend: Vue 3 + TypeScript + Tailwind CSS v4 + Pinia + Vue I18n + Lucide + Vite + Workbox PWA (`idb-keyval`)
+- Containerization: Multi-stage non-root `Dockerfile` + `docker-compose.yml`
 
 ---
 
 ## Mandatory Feature Blueprint
 
 1. Recipe Management:
-   - CRUD recipes with title, description, instructions (Markdown), prep/cook times.
+   - CRUD recipes with title, description, instructions (Markdown with safe cooking view), prep/cook times.
    - Dynamic tag assignment: Audience tags (`Adult`, `Baby`, `Child`) and custom search tags (`Vegetarian`, `Quick`, etc.).
    - Ingredients mapping with display text amounts.
 
 2. Simplified Inventory (Presence-Based):
-   - Track pantry status: `in_stock`, `running_low`, `out_of_stock`. No exact weights or counts required for pantry items.
+   - Track pantry status: `in_stock`, `running_low`, `out_of_stock` with aisle category and default store routing per ingredient.
    - Track discrete freezer stock: meal name, portion count, date frozen.
 
-3. Multi-Store Shopping Lists:
-   - Manage distinct stores (Supermarket, Drugstore, Asian Market, etc.).
-   - Auto-generate list from planned weekly recipes, routing ingredients to assigned default stores.
-   - Quick-add input bar for custom household items.
-   - Store staples drawer (tap to add frequent items).
-   - Category aisle grouping (Produce, Dairy, Household).
+3. Household & Audience-Aware Meal Planning:
+   - Manage family members (`adult`, `child`, `baby`) and daily meal counts.
+   - Track ad-hoc daily visitors (`adult`, `child`, `baby`) per date.
+   - Assign audience-specific meals (`all`, `adult`, `child`, `baby`) per date and slot (`breakfast`, `lunch`, `snack`, `dinner`).
 
-4. Real-World Meal Review:
-   - Post-meal review workflow:
-     - "Cooked as planned": Pick depleting ingredients -> set to `out_of_stock` -> queue on grocery list.
+4. Multi-Store Shopping Lists:
+   - Manage distinct stores (Supermarket, Drugstore, Asian Market, etc.) with create/edit/default/delete support.
+   - Auto-generate deduplicated list from planned (unreviewed) meals for a selectable date range, excluding `in_stock` items and routing ingredients to assigned default stores.
+   - Quick-add input bar for custom household items.
+   - Store staples drawer (tap to add frequent items, create & delete staples).
+   - Category aisle grouping (localized `en` / `pt-BR`) and optional pantry restock when clearing checked items.
+
+5. Real-World Meal Review:
+   - Post-meal review workflow (guarded against duplicate re-reviews):
+     - "Cooked as planned": Pick depleting ingredients (unchecked by default) -> set to `out_of_stock` -> queue on grocery list.
      - "Ate Frozen": Decrement selected frozen item count.
      - "Takeout / Leftovers / Skipped": Log outcome without altering pantry stock.
      - "Cook Extra": Increment frozen meal count automatically.
 
-5. PWA & Offline Support:
-   - Manifest + Service worker caching for shopping view.
-   - Offline shopping list checking with background sync when reconnected.
+6. PWA & Offline Support:
+   - Installable manifest + icons + Workbox service worker (`NetworkFirst` caching for shopping APIs).
+   - Offline shopping list snapshot & mutation queue in IndexedDB with automatic sync on reconnect.
 
 ---
 
 ## Database Schema Reference (SQLite)
 
-Implement the following relational structure:
+Relational structure (see [schema.sql](./schema.sql) for full DDL and indexes):
 - `stores` (id, name, icon, is_default)
 - `ingredients` (id, name, category, default_store_id)
-- `inventory` (id, ingredient_id, status ['in_stock', 'running_low', 'out_of_stock'])
+- `inventory` (id, ingredient_id, status ['in_stock', 'running_low', 'out_of_stock'], updated_at)
 - `store_staples` (id, store_id, item_name, category)
-- `recipes` (id, title, description, prep_time_min, cook_time_min, instructions)
+- `recipes` (id, title, description, prep_time_min, cook_time_min, instructions, image_path, created_at)
 - `tags` (id, name, is_category_tag)
 - `recipe_tags` (recipe_id, tag_id)
 - `recipe_ingredients` (id, recipe_id, ingredient_id, display_amount)
 - `freezer_inventory` (id, name, recipe_id, quantity, date_frozen)
-- `meal_plans` (id, plan_date, meal_type, recipe_id, freezer_item_id, is_freezer_meal, status)
+- `meal_plans` (id, plan_date, meal_type, target_audience, recipe_id, freezer_item_id, is_freezer_meal, status)
 - `meal_reviews` (id, meal_plan_id, review_date, outcome, notes, extra_portions_frozen)
-- `grocery_list` (id, store_id, item_name, category, is_checked, source, recipe_id)
+- `grocery_list` (id, store_id, item_name, category, is_checked, source, recipe_id, created_at)
+- `family_members` (id, name, member_type, daily_meals_count, notes)
+- `daily_visitors` (id, visit_date, adult_visitors, child_visitors, baby_visitors, notes)
 
 ---
 
 ## Execution Roadmap & Checklist
 
 ### Phase 1: Project Setup & Infrastructure
-- [ ] Initial project skeleton (Backend, Frontend, Shared Types/Schemas).
-- [ ] Configure Linter and Formatter (e.g., Ruff/Black for Python, ESLint/Prettier for JS/TS).
-- [ ] Configure Test Runner (Pytest or Vitest/Jest).
-- [ ] Database setup with initial migration script.
-- [ ] Pre-commit hook or script verifying `lint` + `test` execution.
-- [ ] **COMMIT:** "chore: initialize project architecture, DB migrations, and test runner"
+- [x] Initial project skeleton (Backend, Frontend, Shared Types/Schemas).
+- [x] Configure Linter and Formatter (Ruff for Python, ESLint 9 flat config + Prettier for JS/TS/Vue).
+- [x] Configure Test Runner (Pytest and Vitest).
+- [x] Database setup with Alembic migrations and performance indexes.
+- [x] Verification scripts (`scripts/check.sh`, `scripts/check.ps1`) and GitHub Actions CI.
 
 ### Phase 2: Core Data Models & API Endpoints
-- [ ] CRUD API for Stores & Ingredients.
-- [ ] CRUD API for Recipes, Tags, and Ingredients mapping.
-- [ ] API for Simplified Inventory (`in_stock`, `running_low`, `out_of_stock`).
-- [ ] API for Freezer Inventory management.
-- [ ] Write integration tests for all CRUD endpoints.
-- [ ] **COMMIT:** "feat(api): implement recipe, inventory, and store endpoints with tests"
+- [x] CRUD API for Stores, Ingredients, Family Members, and Daily Visitors.
+- [x] CRUD API for Recipes, Tags, and Ingredients mapping.
+- [x] API for Simplified Inventory (`in_stock`, `running_low`, `out_of_stock`) and bulk audit.
+- [x] API for Freezer Inventory management.
+- [x] Strict Pydantic v2 validation, FK/integrity error handling, eager loading, and integration tests.
 
 ### Phase 3: Planner Engine & Multi-Store Grocery Logic
-- [ ] API for Meal Planning (Weekly view, assign recipe or freezer meal).
-- [ ] Grocery List compilation logic:
-  - Aggregate ingredients from scheduled recipes.
+- [x] API for audience-aware Meal Planning (Weekly view, assign recipe or freezer meal).
+- [x] Grocery List compilation logic:
+  - Aggregate ingredients from planned (unreviewed) recipes with in-memory deduplication.
   - Exclude items marked `in_stock`.
-  - Group items by store and category.
-- [ ] API for Quick-Add custom items and Store Staples drawer.
-- [ ] Write unit tests for grocery list aggregation and pantry deduction logic.
-- [ ] **COMMIT:** "feat(planner): implement meal plan scheduling and grocery list aggregation"
+  - Group items by store and localized category.
+- [x] API for Quick-Add custom items, Store Staples drawer, and pantry restock on clear-checked.
+- [x] Unit & integration tests for grocery list aggregation, deduplication, and pantry restocking.
 
 ### Phase 4: Meal Review & Real-World Tracking
-- [ ] API for Meal Review processing (`cooked`, `freezer`, `takeout`, `leftovers`).
-- [ ] Implement inventory state flips and freezer decrement side-effects upon review submission.
-- [ ] Write end-to-end workflow tests for meal review state transitions.
-- [ ] **COMMIT:** "feat(review): implement post-meal audit flow and inventory side-effects"
+- [x] API for Meal Review processing (`cooked`, `freezer`, `takeout`, `leftovers`, `skipped`) with duplicate-review guard.
+- [x] Implement inventory state flips and freezer decrement/increment side-effects upon review submission.
+- [x] Write end-to-end workflow tests for meal review state transitions.
 
 ### Phase 5: Frontend UI & PWA Implementation
-- [ ] Setup UI shell with mobile/desktop responsive navigation.
-- [ ] Implement Recipe Manager UI (filter by Adult/Baby tags).
-- [ ] Implement Desktop Drag-and-Drop / Mobile Card Weekly Planner UI.
-- [ ] Implement Multi-Store Shopping List UI with Category Grouping and Staples Drawer.
-- [ ] Implement Daily Meal Review modal UI.
-- [ ] Setup Workbox PWA service worker and IndexedDB sync for offline shopping capability.
-- [ ] **COMMIT:** "feat(ui): complete frontend single page app with offline PWA support"
+- [x] Responsive desktop sidebar + mobile bottom-nav shell with Lucide icons, toasts, and `en`/`pt-BR` i18n.
+- [x] Recipe Manager UI (tag filter, custom tag modal, ingredient mapping, safe Markdown cooking view).
+- [x] Weekly Planner UI (audience slots, visitor modal, daily headcount, local-date formatting).
+- [x] Multi-Store Shopping List UI (store management, date-range generation, staples drawer, restock checkout).
+- [x] Daily Meal Review modal UI (unchecked-by-default depleted ingredients, extra frozen portions).
+- [x] Workbox PWA service worker, PWA icons, and IndexedDB offline snapshot + mutation sync queue.
 
 ### Phase 6: Dockerization & Deployment Verification
-- [ ] Create optimized production `Dockerfile`.
-- [ ] Create `docker-compose.yml` configured for NAS volume persistence and healthchecks.
-- [ ] Document environment variables and reverse proxy integration (Traefik/Authelia).
-- [ ] Verify full test suite passes.
-- [ ] **COMMIT:** "ci(deploy): add docker containerization and deployment instructions"
+- [x] Multi-stage production `Dockerfile` (non-root UID 1000, production-only deps, `exec uvicorn`).
+- [x] `docker-compose.yml` configured for NAS volume persistence, `CORS_ORIGINS`, and `/health` healthcheck.
+- [x] Document environment variables and reverse proxy integration (Nginx / NPM / Traefik / Authelia / Authentik).
+- [x] Verify full test suite passes (`./scripts/check.sh`).
 
 ---
 
 ## Verification & Test Execution Protocol
 
-Before making ANY git commit, execute the following commands (or equivalent script):
+Before making ANY git commit, execute the full verification suite:
 
 ```bash
-# Backend verification
-cd backend && linter_command && test_command
+# Full check (Linux / macOS)
+./scripts/check.sh
 
-# Frontend verification
-cd frontend && linter_command && test_command
+# Or run individually:
+cd backend && .venv/bin/ruff check . && .venv/bin/pytest
+cd frontend && npm run lint && npm run test && npm run build
+```
