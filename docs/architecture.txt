@@ -1,20 +1,105 @@
 1. System Architecture
-                                  ┌──────────────────────────────────────────────┐
-                                  │             Browser / Mobile PWA             │
-                                  │  • React / Svelte / Vue                      │
-                                  │  • Service Worker + IndexedDB (Offline Sync) │
-                                  └──────────────────────┬───────────────────────┘
-                                                         │
-                                        HTTPS / JSON API (REST / OpenAPI)
-                                                         │
-                                  ┌──────────────────────▼───────────────────────┐
-                                  │            Containerized API Server          │
-                                  │  • FastAPI / Axum / Node.js                  │
-                                  │  • Auth Middleware (ForwardAuth / Session)   │
-                                  └──────────┬────────────────────────┬──────────┘
-                                             │                        │
-                                   ┌─────────▼────────┐      ┌────────▼─────────┐
-                                   │  SQLite Database │      │  Static Assets   │
-                                   │  (WAL Mode)      │      │  (Recipe Images) │
-                                   └──────────────────┘      └──────────────────┘
-Architecture HighlightsDeployment Model: Single or dual-container setup (frontend + backend or unified binary/container) deployed via Docker Compose on a local NAS.Network & Security: Designed to run behind a reverse proxy (Traefik, Nginx Proxy Manager, or Caddy) handling TLS termination and ForwardAuth (e.g., Authentik / Authelia / Cloudflare Access) for secure external access.Offline-First PWA: Service worker caches static assets and the active shopping list in IndexedDB/LocalStorage. Writes performed offline are queued and synced upon reconnection.2. Recommended Software StackLayerTechnologyJustificationFrontendReact / Svelte / Vue + Tailwind CSSLightweight, highly responsive UI with rich drag-and-drop support for weekly planning.State & PWATanStack Query (React Query) + WorkboxSimplifies data fetching, optimistic UI updates, local storage sync, and offline PWA caching.Backend APIFastAPI (Python) or Axum (Rust)High performance, automatic OpenAPI documentation, light resource footprint on NAS CPU/RAM.DatabaseSQLite3 (WAL Mode enabled)Zero-admin, single-file storage on a NAS persistent volume; blazingly fast read performance.ORM / MigrationSQLAlchemy + Alembic (Python) or Prisma / SQLxType-safe queries and seamless database migrations.ContainerizationDocker + Docker ComposePortable execution across any NAS platform (Synology, Unraid, TrueNAS, plain Linux).3. Detailed Feature Specification3.1 Recipe EngineMetadata: Title, description, preparation time, cooking time, servings, source URL, instructions (Markdown).Flexible Tagging System: Multi-select taxonomy supporting audience categories (Adult, Baby/Toddler, Child) alongside arbitrary search tags (Vegetarian, Quick Prep, Italian, Gluten-Free).Portion Scaling: Dynamic ingredient scaling based on configured adult vs. child count.3.2 Simplified Inventory (Pantry & Freezer)Status-Based Pantry: Ingredients use presence flags (in_stock, running_low, out_of_stock) instead of tedious exact unit measurements.Freezer Tracking: Discrete portion/item counts for pre-cooked meals or store-bought frozen items (name, quantity, date_frozen, optional recipe_id link).Pantry Audit Mode: A rapid, swipeable checklist interface to quickly flip pantry statuses before weekly generation.3.3 Planner & Recommendation EngineWeekly Grid View: Desktop drag-and-drop calendar and mobile card view.Smart Suggestions: Recommendation logic prioritizing recipes where core ingredients are marked in_stock or items near expiration.One-Click Swaps: Replace any scheduled meal with another recipe, an existing frozen meal, or a blank placeholder.3.4 Multi-Store Grocery List & Quick StaplesMulti-Store Management: Separate lists per target store (e.g., Supermarket, Drugstore, Farmers Market).Auto-Routing: Recipe ingredients automatically map to default stores.Manual Additions: Quick-add bar for arbitrary non-recipe items (e.g., Paper Towels, Dish Soap).Store Staples Drawer: Tap-to-add drawer populated with store-specific frequent purchases.Aisle/Category Grouping: Group items by department (Produce, Dairy, Household) for single-pass store navigation.3.5 Real-World Meal Review StepPost-Meal Audit Flow: Prompt asking "Did you cook this meal as planned?"Cooked as planned: Displays checkable list of used ingredients—checking an item marks it out_of_stock and queues it for the next grocery run.Ate Frozen Meal: Decrements frozen meal inventory count by 1.Takeout / Delivery / Leftovers: Preserves pantry stock and logs the meal outcome.Cook Extra for Freezer: Toggle when reviewing to automatically increment freezer inventory with leftover portions.
+======================
+
+                          ┌───────────────────────────────────────────────────┐
+                          │               Browser / Mobile PWA                │
+                          │  • Vue 3 + TypeScript + Tailwind CSS v4 + Pinia   │
+                          │  • Workbox Service Worker + IndexedDB Sync Queue  │
+                          └─────────────────────────┬─────────────────────────┘
+                                                    │
+                                   HTTPS / JSON REST API (/api/*)
+                                                    │
+                          ┌─────────────────────────▼─────────────────────────┐
+                          │          Reverse Proxy (Optional / NAS)           │
+                          │  • Nginx / NPM / Traefik (TLS + ForwardAuth)      │
+                          └─────────────────────────┬─────────────────────────┘
+                                                    │
+                          ┌─────────────────────────▼─────────────────────────┐
+                          │      Unified Container (Python 3.11, UID 1000)    │
+                          │  • FastAPI + Pydantic v2 + SQLAlchemy 2 + Alembic │
+                          │  • Static SPA serving (path-traversal hardened)   │
+                          └───────────────┬──────────────────┬────────────────┘
+                                          │                  │
+                                ┌─────────▼────────┐  ┌──────▼──────────┐
+                                │  SQLite Database │  │   Built SPA &   │
+                                │  (WAL + FKs ON)  │  │   PWA Assets    │
+                                │  /data/rango.db  │  │  /app/static/   │
+                                └──────────────────┘  └─────────────────┘
+
+Architecture Highlights
+-----------------------
+- Unified Container Deployment: Multi-stage Dockerfile builds the Vue 3 SPA with Node 22
+  and serves both `/api/*` and static SPA assets from a single non-root Python 3.11
+  container (`rango`, UID 1000). On startup, `alembic upgrade head` runs before
+  `exec uvicorn` takes PID 1 for graceful SIGTERM / SQLite WAL checkpointing.
+- Network & Security: Designed to sit behind a NAS reverse proxy (Nginx, Nginx Proxy
+  Manager, Traefik, or Caddy) handling TLS termination and ForwardAuth (Authelia,
+  Authentik, Cloudflare Access). CORS origins are configurable via `CORS_ORIGINS`,
+  unknown `/api/*` paths return HTTP 404, and static file resolution enforces strict
+  containment within the static root directory.
+- Offline-First PWA: Workbox precaches the SPA shell and applies `NetworkFirst` runtime
+  caching to `/api/grocery`, `/api/stores`, and `/api/staples`. `useOfflineSync`
+  persists grocery snapshots and coalesced offline mutations (`toggle_check`,
+  `add_item`, `delete_item`, `clear_checked`) in IndexedDB (`idb-keyval`) and replays
+  them automatically on reconnect.
+
+
+2. Implemented Technology Stack
+===============================
+
+Layer            | Technology                                       | Role
+-----------------+--------------------------------------------------+------------------------------------------------
+Frontend UI      | Vue 3, TypeScript, Tailwind CSS v4, Lucide Icons | Responsive desktop/mobile SPA with accessible modals
+State & Routing  | Pinia, Vue Router 4, Vue I18n (`en`, `pt-BR`)    | Shared catalog cache, client routing, bilingual UI
+Offline / PWA    | vite-plugin-pwa (Workbox), idb-keyval            | Service worker caching & IndexedDB mutation queue
+Backend API      | FastAPI, Uvicorn, Pydantic v2, pydantic-settings | Typed REST API, OpenAPI docs, strict validation
+Database         | SQLite 3 (WAL, FK enforcement, busy_timeout)     | Single-file NAS persistence with zero DB admin
+ORM & Migrations | SQLAlchemy 2 (eager loading), Alembic            | Schema migrations, indexed queries, N+1 prevention
+Quality & CI     | Ruff, Pytest, ESLint 9 flat config, Vitest, GHA  | Automated lint, unit/integration, and build checks
+Containerization | Multi-stage Docker + Docker Compose              | Portable NAS deployment with `/health` check
+
+
+3. Domain & Feature Architecture
+================================
+
+3.1 Recipe Engine (`/api/recipes`, `/api/tags`)
+- CRUD recipes with title, description, prep/cook times, Markdown instructions, dynamic
+  tags, and ingredient mappings with display amounts.
+- Read-only Cooking View modal safely renders Markdown instructions (HTML-escaped first).
+
+3.2 Simplified Inventory (`/api/ingredients`, `/api/inventory`, `/api/freezer`)
+- Pantry tracks presence status (`in_stock`, `running_low`, `out_of_stock`), aisle
+  category, and `default_store_id` per ingredient for multi-store routing.
+- Bulk audit endpoint (`POST /api/inventory/bulk-audit`) validates ingredient existence
+  and status enums.
+- Freezer inventory tracks discrete pre-cooked meal portions (`name`, `quantity`,
+  `date_frozen`, optional `recipe_id`).
+
+3.3 Household & Weekly Meal Planner (`/api/family-members`, `/api/visitors`, `/api/meal-plans`)
+- Family members (`adult`, `child`, `baby`) define daily meal counts; reaching 4+ meals
+  automatically enables the `breakfast` slot alongside `lunch`, `snack`, and `dinner`.
+- Daily visitors record extra `adult`, `child`, and `baby` guests per date and surface
+  total headcount badges on the 7-day grid.
+- Meal plans support audience-specific assignments (`all`, `adult`, `child`, `baby`)
+  per date + meal slot, linking either a recipe or a freezer item.
+- All planner and grocery date formatting uses local calendar dates (`formatLocalDate`)
+  to avoid UTC off-by-one shifts.
+
+3.4 Multi-Store Grocery List & Staples (`/api/stores`, `/api/staples`, `/api/grocery`)
+- `POST /api/grocery/generate` compiles unreviewed (`status = 'planned'`) meals in a
+  user-selected date range, excludes `in_stock` pantry ingredients, routes each item to
+  its ingredient's `default_store_id` (falling back to the default store), and
+  deduplicates across shared ingredients in memory.
+- Supports store management (CRUD + default store toggle), quick-add items, store
+  staples drawer (add/tap-to-queue/delete), and localized aisle grouping.
+- `DELETE /api/grocery/clear-checked?restock_pantry=true` clears checked items and
+  optionally flips matching pantry ingredients back to `in_stock`.
+
+3.5 Real-World Meal Review (`/api/reviews`)
+- Post-meal audit workflow marks a meal plan as `reviewed` (guarding against duplicate
+  re-reviews with HTTP 409):
+  - `cooked`: Marks selected depleted ingredients (unchecked by default) as
+    `out_of_stock` and queues them onto their default store's grocery list; optionally
+    adds extra frozen portions to `freezer_inventory`.
+  - `freezer`: Decrements the linked freezer item's portion count (deleting at 0).
+  - `takeout` / `leftovers` / `skipped`: Logs outcome without modifying pantry stock.
