@@ -31,6 +31,19 @@
         </RouterLink>
       </nav>
 
+      <!-- Import / Export Trigger -->
+      <button
+        type="button"
+        @click="catalog.openDataTransferModal()"
+        class="px-3 py-2 bg-slate-800/40 hover:bg-slate-800 rounded-xl border border-slate-800 text-xs text-slate-300 hover:text-emerald-300 flex items-center justify-between transition-colors cursor-pointer"
+      >
+        <span class="flex items-center gap-1.5">
+          <ArrowDownUp class="w-3.5 h-3.5 text-emerald-400" />
+          <span>{{ t('dataTransfer.buttonLabel') }}</span>
+        </span>
+        <span class="text-[10px] font-mono uppercase text-slate-500">JSON</span>
+      </button>
+
       <!-- Language Selector -->
       <div class="flex items-center justify-between px-3 py-2 bg-slate-800/40 rounded-xl border border-slate-800 text-xs">
         <span class="text-slate-400 flex items-center gap-1.5">
@@ -86,6 +99,15 @@
         <span class="font-bold text-slate-100">{{ t('app.title') }}</span>
       </div>
       <div class="flex items-center gap-2">
+        <button
+          type="button"
+          @click="catalog.openDataTransferModal()"
+          :aria-label="t('dataTransfer.buttonLabel')"
+          :title="t('dataTransfer.buttonLabel')"
+          class="p-1.5 rounded-lg bg-slate-950 border border-slate-700 text-emerald-400 hover:bg-slate-800"
+        >
+          <ArrowDownUp class="w-3.5 h-3.5" />
+        </button>
         <select
           v-model="currentLocale"
           @change="changeLocale"
@@ -108,7 +130,7 @@
 
     <!-- Main Content Area -->
     <main class="flex-1 overflow-y-auto pb-20 md:pb-6">
-      <RouterView />
+      <RouterView :key="catalog.dataRevision" />
     </main>
 
     <!-- Bottom Navigation Bar for Mobile -->
@@ -129,6 +151,11 @@
       </RouterLink>
     </nav>
 
+    <DataTransferModal
+      :is-open="catalog.isDataTransferModalOpen"
+      @close="catalog.closeDataTransferModal()"
+    />
+
     <ToastContainer />
   </div>
 </template>
@@ -138,6 +165,7 @@ import { computed, ref } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
+  ArrowDownUp,
   BookOpen,
   CalendarDays,
   Globe,
@@ -149,13 +177,16 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-vue-next'
+import DataTransferModal from '@/components/DataTransferModal.vue'
 import ToastContainer from '@/components/ToastContainer.vue'
 import { useOfflineSync } from '@/composables/useOfflineSync'
+import { useCatalogStore } from '@/stores/catalogStore'
 
 const { t, locale } = useI18n()
 const $route = useRoute()
 const currentLocale = ref(locale.value)
 const { isOnline, pendingCount, isSyncing, syncPendingMutations } = useOfflineSync()
+const catalog = useCatalogStore()
 
 function changeLocale() {
   locale.value = currentLocale.value

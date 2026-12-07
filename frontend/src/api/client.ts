@@ -11,6 +11,9 @@ import type {
   MealReview,
   FamilyMember,
   DailyVisitor,
+  DataTransferPayload,
+  DataImportRequest,
+  DataImportResult,
 } from './types'
 
 const API_BASE = '/api'
@@ -191,4 +194,13 @@ export const api = {
   saveVisitor: (data: Partial<DailyVisitor>) =>
     request<DailyVisitor>('/visitors', { method: 'POST', body: JSON.stringify(data) }),
   deleteVisitor: (id: number) => request<void>(`/visitors/${id}`, { method: 'DELETE' }),
+
+  // Data Import / Export
+  exportData: () => request<DataTransferPayload>('/data/export'),
+  getDataTemplate: () => request<DataTransferPayload>('/data/template'),
+  importData: (payload: DataImportRequest) =>
+    request<DataImportResult>('/data/import', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 }

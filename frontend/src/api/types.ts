@@ -112,3 +112,96 @@ export interface DailyVisitor {
   baby_visitors: number
   notes?: string | null
 }
+
+// Data Import / Export
+export interface StoreTransfer {
+  name: string
+  icon?: string
+  is_default?: boolean
+}
+
+export interface StapleTransfer {
+  store: string
+  item_name: string
+  category?: string
+}
+
+export interface FamilyMemberTransfer {
+  name: string
+  member_type?: 'adult' | 'child' | 'baby'
+  daily_meals_count?: number
+  notes?: string | null
+}
+
+export interface TagTransfer {
+  name: string
+  is_category_tag?: boolean
+}
+
+export interface PantryItemTransfer {
+  name: string
+  category?: string
+  status?: 'in_stock' | 'running_low' | 'out_of_stock'
+  default_store?: string | null
+}
+
+export interface RecipeIngredientTransfer {
+  name: string
+  display_amount?: string | null
+  category?: string | null
+  default_store?: string | null
+}
+
+export interface RecipeTransfer {
+  title: string
+  description?: string | null
+  prep_time_min?: number
+  cook_time_min?: number
+  instructions?: string | null
+  image_path?: string | null
+  tags?: string[]
+  ingredients?: RecipeIngredientTransfer[]
+}
+
+export interface FreezerItemTransfer {
+  name: string
+  quantity?: number
+  date_frozen?: string | null
+  recipe?: string | null
+}
+
+export interface DataTransferPayload {
+  schema_version?: 1
+  stores?: StoreTransfer[]
+  staples?: StapleTransfer[]
+  family_members?: FamilyMemberTransfer[]
+  tags?: TagTransfer[]
+  pantry?: PantryItemTransfer[]
+  recipes?: RecipeTransfer[]
+  freezer?: FreezerItemTransfer[]
+}
+
+export interface DataImportRequest {
+  data: DataTransferPayload
+  on_conflict?: 'skip' | 'update'
+  missing_ingredient_status?: 'in_stock' | 'running_low' | 'out_of_stock'
+  dry_run?: boolean
+}
+
+export interface EntityImportCounts {
+  created: number
+  updated: number
+  skipped: number
+}
+
+export interface DataImportResult {
+  dry_run: boolean
+  stores: EntityImportCounts
+  staples: EntityImportCounts
+  family_members: EntityImportCounts
+  tags: EntityImportCounts
+  pantry: EntityImportCounts
+  recipes: EntityImportCounts
+  freezer: EntityImportCounts
+  warnings: string[]
+}

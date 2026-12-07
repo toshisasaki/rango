@@ -19,6 +19,8 @@ export const useCatalogStore = defineStore('catalog', () => {
     familyMembers: false,
     freezerItems: false,
   })
+  const dataRevision = ref(0)
+  const isDataTransferModalOpen = ref(false)
 
   async function fetchStores(force = false) {
     if (loaded.value.stores && !force) return stores.value
@@ -62,6 +64,26 @@ export const useCatalogStore = defineStore('catalog', () => {
     return freezerItems.value
   }
 
+  function invalidateAll() {
+    loaded.value = {
+      stores: false,
+      recipes: false,
+      ingredients: false,
+      tags: false,
+      familyMembers: false,
+      freezerItems: false,
+    }
+    dataRevision.value += 1
+  }
+
+  function openDataTransferModal() {
+    isDataTransferModalOpen.value = true
+  }
+
+  function closeDataTransferModal() {
+    isDataTransferModalOpen.value = false
+  }
+
   return {
     stores,
     recipes,
@@ -69,11 +91,16 @@ export const useCatalogStore = defineStore('catalog', () => {
     tags,
     familyMembers,
     freezerItems,
+    dataRevision,
+    isDataTransferModalOpen,
     fetchStores,
     fetchRecipes,
     fetchIngredients,
     fetchTags,
     fetchFamilyMembers,
     fetchFreezerItems,
+    invalidateAll,
+    openDataTransferModal,
+    closeDataTransferModal,
   }
 })
