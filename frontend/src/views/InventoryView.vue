@@ -10,14 +10,25 @@
         <p class="text-slate-400 text-sm mt-0.5">{{ t('pantry.subtitle') }}</p>
       </div>
 
-      <button
-        type="button"
-        @click="openModal()"
-        class="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm rounded-xl shadow-lg shadow-emerald-500/20 transition-colors self-start"
-      >
-        <Plus class="w-4 h-4" />
-        <span>{{ t('pantry.newIngredient') }}</span>
-      </button>
+      <div class="flex flex-wrap items-center gap-2 self-start">
+        <button
+          type="button"
+          @click="isBulkModalOpen = true"
+          class="flex items-center justify-center gap-2 px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-sm rounded-xl border border-slate-700 transition-colors"
+        >
+          <ListPlus class="w-4 h-4 text-emerald-400" />
+          <span>{{ t('bulkAdd.buttonLabel') }}</span>
+        </button>
+
+        <button
+          type="button"
+          @click="openModal()"
+          class="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm rounded-xl shadow-lg shadow-emerald-500/20 transition-colors"
+        >
+          <Plus class="w-4 h-4" />
+          <span>{{ t('pantry.newIngredient') }}</span>
+        </button>
+      </div>
     </div>
 
     <!-- Search & Filter Bar -->
@@ -228,6 +239,14 @@
       </template>
     </BaseModal>
 
+    <!-- Bulk Add Pantry Modal -->
+    <BulkAddPantryModal
+      :is-open="isBulkModalOpen"
+      :stores="catalog.stores"
+      @close="isBulkModalOpen = false"
+      @added="handleBulkAdded"
+    />
+
     <!-- Delete Confirmation -->
     <ConfirmDialog
       :is-open="Boolean(confirmDeleteTarget)"
@@ -244,10 +263,11 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Package, Pencil, Plus, Search, Store as StoreIcon, Trash2 } from 'lucide-vue-next'
+import { ListPlus, Package, Pencil, Plus, Search, Store as StoreIcon, Trash2 } from 'lucide-vue-next'
 import type { InventoryItem } from '@/api/types'
 import { api } from '@/api/client'
 import BaseModal from '@/components/BaseModal.vue'
+import BulkAddPantryModal from '@/components/BulkAddPantryModal.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { useToast } from '@/composables/useToast'
 import { useCatalogStore } from '@/stores/catalogStore'
@@ -264,6 +284,7 @@ const isLoading = ref(false)
 const isSaving = ref(false)
 
 const isModalOpen = ref(false)
+const isBulkModalOpen = ref(false)
 const editingIngredientId = ref<number | null>(null)
 const form = ref<{ name: string; category: string; default_store_id: number | null }>({
   name: '',
@@ -287,6 +308,11 @@ async function loadData() {
   } finally {
     isLoading.value = false
   }
+}
+
+async function handleBulkAdded() {
+  await catalog.fetchIngredients(true)
+  await loadData()
 }
 
 const filteredInventory = computed(() => {

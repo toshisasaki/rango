@@ -9,14 +9,25 @@
         </h1>
         <p class="text-slate-400 text-sm mt-0.5">{{ t('recipes.subtitle') }}</p>
       </div>
-      <button
-        type="button"
-        @click="openModal()"
-        class="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm rounded-xl shadow-lg shadow-emerald-500/20 transition-all self-start"
-      >
-        <Plus class="w-4 h-4" />
-        <span>{{ t('recipes.newRecipe') }}</span>
-      </button>
+      <div class="flex flex-wrap items-center gap-2 self-start">
+        <button
+          type="button"
+          @click="catalog.openDataTransferModal()"
+          class="flex items-center justify-center gap-2 px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-sm rounded-xl border border-slate-700 transition-colors"
+        >
+          <Upload class="w-4 h-4 text-emerald-400" />
+          <span>{{ t('bulkAdd.importJsonBtn') }}</span>
+        </button>
+
+        <button
+          type="button"
+          @click="openModal()"
+          class="flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm rounded-xl shadow-lg shadow-emerald-500/20 transition-all"
+        >
+          <Plus class="w-4 h-4" />
+          <span>{{ t('recipes.newRecipe') }}</span>
+        </button>
+      </div>
     </div>
 
     <!-- Search & Dynamic Filter Tags Bar -->
@@ -512,6 +523,7 @@ import {
   Search,
   Tag as TagIcon,
   Trash2,
+  Upload,
   X,
 } from 'lucide-vue-next'
 import type { Recipe, Tag } from '@/api/types'
