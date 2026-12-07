@@ -1,4 +1,4 @@
-name: Build & Publish Container
+name: CI & Publish Container
 
 on:
   push:
