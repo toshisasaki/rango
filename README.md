@@ -15,6 +15,7 @@ Rango is a self-hosted, offline-first Web Application & PWA designed for contain
   - Clear checked items with an option to **restock matching pantry ingredients** back to `in_stock`.
 - **Real-World Meal Review Workflow**: Post-meal audit flow to mark depleted ingredients as `out_of_stock` and queue them onto the shopping list, decrement freezer portions, log takeout/leftovers/skipped meals, or add extra frozen portions.
 - **Offline-First PWA**: Workbox service worker (`NetworkFirst` caching for shopping APIs), installable PWA manifest & icons, and IndexedDB snapshot + mutation queue that automatically syncs offline grocery changes upon reconnection.
+- **Bulk Import/Export & Quick-Paste Seeding**: Name-based JSON import/export with dry-run preview, starter template & AI prompt helper, quick-paste multi-line bulk add for Pantry and Freezer, and a zero-dependency CLI helper (`scripts/rango_data.py`).
 - **Bilingual UI (i18n)**: Full English (`en`) and Brazilian Portuguese (`pt-BR`) localization.
 
 ---
@@ -70,6 +71,21 @@ Once running locally:
 - Backend API & interactive Swagger docs: `http://localhost:8000/docs`
 - OpenAPI schema: `http://localhost:8000/api/openapi.json`
 - Health check: `http://localhost:8000/health`
+
+### Bulk Import / Export & Seeding
+
+You can populate Rango in seconds using either the built-in **Import / Export** button in the sidebar (supports `.json` upload, direct paste, dry-run preview, starter template download, and an AI prompt helper), the **Bulk Add** quick-paste buttons in Pantry and Freezer, or the CLI helper script:
+
+```bash
+# Preview importing the sample seed file without modifying the database
+python3 scripts/rango_data.py import docs/sample-import.json --dry-run
+
+# Import into a local or NAS instance (skips existing items by default; pass --update to overwrite)
+python3 scripts/rango_data.py import docs/sample-import.json --url http://localhost:8000
+
+# Export a full JSON backup
+python3 scripts/rango_data.py export backup.json --url http://localhost:8000
+```
 
 ---
 

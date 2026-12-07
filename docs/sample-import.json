@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "stores": [
+    { "name": "Supermarket", "icon": "🛒", "is_default": true },
+    { "name": "Butcher", "icon": "🥩", "is_default": false },
+    { "name": "Farmers Market", "icon": "🥬", "is_default": false }
+  ],
+  "staples": [
+    { "store": "Supermarket", "item_name": "Paper Towels", "category": "Household & Hygiene" },
+    { "store": "Supermarket", "item_name": "Dish Soap", "category": "Household & Hygiene" }
+  ],
+  "family_members": [
+    { "name": "Alex", "member_type": "adult", "daily_meals_count": 3 },
+    { "name": "Sam", "member_type": "adult", "daily_meals_count": 3 }
+  ],
+  "tags": [
+    { "name": "Dinner", "is_category_tag": true },
+    { "name": "Lunch", "is_category_tag": true },
+    { "name": "Quick", "is_category_tag": false },
+    { "name": "Freezable", "is_category_tag": false }
+  ],
+  "pantry": [
+    { "name": "Olive Oil", "category": "Dry Goods & Pantry", "status": "in_stock", "default_store": "Supermarket" },
+    { "name": "Rice", "category": "Dry Goods & Pantry", "status": "in_stock", "default_store": "Supermarket" },
+    { "name": "Garlic", "category": "Produce", "status": "running_low", "default_store": "Farmers Market" },
+    { "name": "Onion", "category": "Produce", "status": "in_stock", "default_store": "Farmers Market" },
+    { "name": "Ground Beef", "category": "Meat & Seafood", "status": "out_of_stock", "default_store": "Butcher" }
+  ],
+  "recipes": [
+    {
+      "title": "Beef Lasagna",
+      "description": "Classic layered pasta bake, great for batch freezing.",
+      "prep_time_min": 30,
+      "cook_time_min": 45,
+      "instructions": "1. Sauté onion and garlic in olive oil.\n2. Brown the ground beef and simmer with tomato sauce for 15 minutes.\n3. Layer lasagna sheets, meat sauce, and mozzarella; bake at 180°C for 45 minutes.",
+      "tags": ["Dinner", "Freezable"],
+      "ingredients": [
+        { "name": "Olive Oil", "display_amount": "2 tbsp" },
+        { "name": "Onion", "display_amount": "1 medium" },
+        { "name": "Garlic", "display_amount": "3 cloves" },
+        { "name": "Ground Beef", "display_amount": "500g", "category": "Meat & Seafood", "default_store": "Butcher" },
+        { "name": "Tomato Sauce", "display_amount": "2 jars", "category": "Dry Goods & Pantry", "default_store": "Supermarket" },
+        { "name": "Lasagna Sheets", "display_amount": "1 pack", "category": "Dry Goods & Pantry", "default_store": "Supermarket" },
+        { "name": "Mozzarella", "display_amount": "300g", "category": "Dairy & Chilled", "default_store": "Supermarket" }
+      ]
+    },
+    {
+      "title": "Garlic Rice Bowl",
+      "description": "Fast weeknight side or base.",
+      "prep_time_min": 5,
+      "cook_time_min": 20,
+      "instructions": "1. Toast minced garlic in olive oil.\n2. Add rice and water (1:2 ratio), simmer covered until tender.",
+      "tags": ["Lunch", "Quick"],
+      "ingredients": [
+        { "name": "Rice", "display_amount": "2 cups" },
+        { "name": "Garlic", "display_amount": "2 cloves" },
+        { "name": "Olive Oil", "display_amount": "1 tbsp" }
+      ]
+    }
+  ],
+  "freezer": [
+    { "name": "Beef Lasagna", "quantity": 4, "date_frozen": "2026-12-01", "recipe": "Beef Lasagna" },
+    { "name": "Chicken Broth", "quantity": 3, "date_frozen": "2026-11-28" }
+  ]
+}
