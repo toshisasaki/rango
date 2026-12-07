@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.config import settings
 from app.routers import (
+    data_transfer,
     family_members,
     freezer,
     grocery,
@@ -57,6 +58,7 @@ app.include_router(grocery.router, prefix=settings.API_V1_STR)
 app.include_router(meal_reviews.router, prefix=settings.API_V1_STR)
 app.include_router(family_members.router, prefix=settings.API_V1_STR)
 app.include_router(visitors.router, prefix=settings.API_V1_STR)
+app.include_router(data_transfer.router, prefix=settings.API_V1_STR)
 
 
 @app.get("/health")
